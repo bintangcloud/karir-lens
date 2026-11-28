@@ -14,8 +14,8 @@ createRoot(document.getElementById('root')).render(
         toastOptions={{
           duration: 3500,
           style: {
-            background: '#141413',
-            color: '#FAFAF8',
+            background: '#1e293b',
+            color: '#f8fafc',
             fontSize: '13px',
             borderRadius: '10px',
           },

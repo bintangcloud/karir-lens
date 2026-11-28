@@ -1,19 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, Cambria, serif;
-  --color-canvas: #FAFAF8;
-  --color-cream: #F2EFE9;
-  --color-ink: #141413;
-  --color-forest: #1B4D3E;
-  --color-terracotta: #E86F3A;
+  --font-sans: 'Work Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Exact DataNova OKLCH Palette */
+  --color-off-white: oklch(99.7% 0 0);
+  --color-teal-50: oklch(99.48% 0.0032 197.11);
+  --color-teal-100: oklch(98.28% 0.0074 197.04);
+  --color-teal-200: oklch(96.36% 0.0179 196.86);
+  --color-teal-300: oklch(93.1% 0.028 196.6);
+  --color-teal-400: oklch(89.79% 0.0396 196.47);
+  --color-teal-500: oklch(84.2% 0.052 196.2);
+  --color-teal-600: oklch(78.05% 0.0652 195.9);
+  --color-teal-700: oklch(69.85% 0.0817 195.44);
+  --color-teal-800: oklch(59.53% 0.1 194.8);
+  --color-teal-900: oklch(46.2% 0.078 195.0);
+  --color-teal-950: oklch(32.68% 0.047 195.1);
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--color-off-white);
+    color: oklch(27.9% 0.041 260.031);
+  }
+
+  h1, h2, h3, h4, .dm-sans {
+    font-family: var(--font-heading);
   }
 }
