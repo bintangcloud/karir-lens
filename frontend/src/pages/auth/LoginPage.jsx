@@ -18,7 +18,7 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       const user = await login({ email, password })
-      navigate(user.role === 'company' ? '/dashboard' : '/jobs')
+      navigate(user.role === 'admin' ? '/admin' : user.role === 'company' ? '/dashboard' : '/jobs')
     } catch (err) {
       toast.error(err.response?.data?.message || 'Email atau kata sandi salah.')
     } finally {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
@@ -57,5 +58,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/jobs/{job}/applications', [ApplicationController::class, 'companyJobApplications']);
         Route::patch('/applications/{application}/status', [ApplicationController::class, 'updateStatus']);
+    });
+
+    // Khusus Super Admin Platform (Admin)
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/overview', [AdminController::class, 'overview']);
+        Route::get('/users', [AdminController::class, 'users']);
+        Route::get('/companies', [AdminController::class, 'companies']);
+        Route::get('/jobs', [AdminController::class, 'jobs']);
+        Route::patch('/jobs/{job}/status', [AdminController::class, 'toggleJobStatus']);
+
+        Route::get('/categories', [AdminController::class, 'categories']);
+        Route::post('/categories', [AdminController::class, 'storeCategory']);
+        Route::put('/categories/{category}', [AdminController::class, 'updateCategory']);
+        Route::delete('/categories/{category}', [AdminController::class, 'destroyCategory']);
     });
 });

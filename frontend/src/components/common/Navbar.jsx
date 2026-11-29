@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Building2, LogOut, Menu, User, X } from 'lucide-react'
+import { Building2, LogOut, Menu, ShieldCheck, User, X } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 
 export default function Navbar() {
-  const { user, isAuthenticated, isCompany, isApplicant, logout } = useAuth()
+  const { user, isAuthenticated, isCompany, isApplicant, isAdmin, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
 
@@ -52,13 +52,20 @@ export default function Navbar() {
               Dashboard HR
             </NavLink>
           )}
+          {isAdmin && (
+            <NavLink to="/admin" className={linkClass}>
+              Panel Admin
+            </NavLink>
+          )}
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
           {isAuthenticated ? (
             <>
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
-                {isCompany ? (
+                {isAdmin ? (
+                  <ShieldCheck className="h-3.5 w-3.5 text-teal-800" />
+                ) : isCompany ? (
                   <Building2 className="h-3.5 w-3.5 text-teal-800" />
                 ) : (
                   <User className="h-3.5 w-3.5 text-teal-800" />
@@ -113,6 +120,9 @@ export default function Navbar() {
             )}
             {isCompany && (
               <Link to="/dashboard" onClick={() => setOpen(false)} className="text-sm font-medium text-teal-800">Dashboard HR</Link>
+            )}
+            {isAdmin && (
+              <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-medium text-teal-800">Panel Admin</Link>
             )}
             <div className="mt-2 flex gap-2 border-t border-slate-100 pt-3">
               {isAuthenticated ? (

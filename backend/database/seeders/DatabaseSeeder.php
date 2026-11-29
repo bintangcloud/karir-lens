@@ -19,6 +19,15 @@ class DatabaseSeeder extends Seeder
             'Data & Analytics',
             'Digital Marketing',
             'Operations & Finance',
+            'Human Resources (HR)',
+            'Sales & Business Development',
+            'Content & Creative',
+            'Customer Support',
+            'Legal & Compliance',
+            'Education & Training',
+            'Healthcare & Medical',
+            'Hospitality & Tourism',
+            'Administration & General',
         ])->mapWithKeys(function ($name) {
             $cat = JobCategory::firstOrCreate(
                 ['slug' => Str::slug($name)],
@@ -26,6 +35,12 @@ class DatabaseSeeder extends Seeder
             );
             return [$name => $cat->id];
         });
+
+        // Akun Super Admin Platform (password: password123)
+        User::firstOrCreate(
+            ['email' => 'admin@karirlens.id'],
+            ['name' => 'Admin KarirLens', 'password' => 'password123', 'role' => 'admin']
+        );
 
         // Perusahaan 1: Studio Raka Digital (password: password123)
         $hr1 = User::firstOrCreate(

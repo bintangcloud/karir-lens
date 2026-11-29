@@ -19,6 +19,7 @@ import DashboardOverview from '@/pages/company/DashboardOverview'
 import CompanyProfilePage from '@/pages/company/CompanyProfilePage'
 import ManageJobsPage from '@/pages/company/ManageJobsPage'
 import JobApplicantsPage from '@/pages/company/JobApplicantsPage'
+import AdminDashboardPage from '@/pages/admin/AdminDashboardPage'
 
 export default function App() {
   const { pathname } = useLocation()
@@ -68,6 +69,15 @@ export default function App() {
             <Route path="jobs" element={<ManageJobsPage />} />
             <Route path="jobs/:id/applicants" element={<JobApplicantsPage />} />
           </Route>
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
