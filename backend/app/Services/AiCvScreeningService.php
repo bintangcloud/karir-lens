@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Application;
 use App\Models\JobVacancy;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -102,15 +103,15 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
 }
 PROMPT;
 
-        $primaryModel = env('GEMINI_MODEL', 'gemini-3.8-flash');
+        $primaryModel = env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
         $modelsToTry = array_values(array_unique([
             $primaryModel,
-            'gemini-3.7-flash',
-            'gemini-3.5-flash-lite',
-            'gemini-flash-latest',
+            'gemini-flash-lite-latest',
+            'gemini-3.1-flash-lite',
+            'gemini-3.8-flash',
         ]));
 
-        $http = Http::timeout(45);
+        $http = Http::timeout(25);
 
         if (! ini_get('curl.cainfo') && ! ini_get('openssl.cafile')) {
             $caCandidates = [
@@ -152,7 +153,12 @@ PROMPT;
         $response = null;
         foreach ($modelsToTry as $model) {
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
-            $response = $http->post($url, $payload);
+            try {
+                $response = $http->post($url, $payload);
+            } catch (ConnectionException $e) {
+                Log::warning("Gemini CV Screening timeout pada {$model}", ['error' => $e->getMessage()]);
+                continue;
+            }
 
             if ($response->successful()) {
                 break;
