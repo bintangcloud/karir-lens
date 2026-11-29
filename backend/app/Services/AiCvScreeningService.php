@@ -102,7 +102,13 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
 }
 PROMPT;
 
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+        $primaryModel = env('GEMINI_MODEL', 'gemini-3.8-flash');
+        $modelsToTry = array_values(array_unique([
+            $primaryModel,
+            'gemini-3.7-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-flash-latest',
+        ]));
 
         $http = Http::timeout(45);
 
@@ -123,7 +129,7 @@ PROMPT;
             }
         }
 
-        $response = $http->post($url, [
+        $payload = [
             'contents' => [
                 [
                     'parts' => [
@@ -141,12 +147,31 @@ PROMPT;
                 'responseMimeType' => 'application/json',
                 'temperature' => 0.2,
             ],
-        ]);
+        ];
 
-        if ($response->failed()) {
-            Log::error('Gemini CV Screening gagal', [
+        $response = null;
+        foreach ($modelsToTry as $model) {
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+            $response = $http->post($url, $payload);
+
+            if ($response->successful()) {
+                break;
+            }
+
+            Log::warning("Gemini CV Screening fallback dari {$model}", [
                 'status' => $response->status(),
                 'body' => $response->body(),
+            ]);
+
+            if (! in_array($response->status(), [404, 429, 500, 503], true)) {
+                break;
+            }
+        }
+
+        if (! $response || $response->failed()) {
+            Log::error('Gemini CV Screening gagal semua model', [
+                'status' => $response?->status(),
+                'body' => $response?->body(),
             ]);
             throw new RuntimeException('Layanan analisis CV sedang sibuk. Coba lagi beberapa saat.');
         }
