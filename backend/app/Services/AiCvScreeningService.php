@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Application;
+use App\Models\JobVacancy;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+class AiCvScreeningService
+{
+    public function analyze(Application $application): Application
+    {
+        $application->loadMissing(['job.company', 'user']);
+        $disk = Storage::disk('public');
+
+        if (! $application->cv_path || ! $disk->exists($application->cv_path)) {
+            throw new RuntimeException('File CV PDF tidak ditemukan di storage.');
+        }
+
+        $pdfBase64 = base64_encode($disk->get($application->cv_path));
+        $job = $application->job;
+
+        $parsed = $this->runGemini($pdfBase64, [
+            'title' => $job->title,
+            'type' => $job->type,
+            'location' => $job->location,
+            'description' => $job->description,
+            'requirements' => $job->requirements,
+            'cover_letter' => $application->cover_letter ?? '-',
+        ]);
+
+        $application->update([
+            'ai_score' => max(0, min(100, (int) $parsed['ai_score'])),
+            'ai_matched_skills' => array_values($parsed['ai_matched_skills'] ?? []),
+            'ai_missing_skills' => array_values($parsed['ai_missing_skills'] ?? []),
+            'ai_summary' => (string) ($parsed['ai_summary'] ?? ''),
+            'ai_feedback' => array_values($parsed['ai_feedback'] ?? []),
+        ]);
+
+        return $application->fresh(['job.company', 'user']);
+    }
+
+    public function previewCheck(string $pdfBase64, ?JobVacancy $job, ?string $targetRole = null): array
+    {
+        $context = $job ? [
+            'title' => $job->title,
+            'type' => $job->type,
+            'location' => $job->location,
+            'description' => $job->description,
+            'requirements' => $job->requirements,
+            'cover_letter' => '-',
+        ] : [
+            'title' => $targetRole ?: 'Posisi Umum',
+            'type' => 'fulltime',
+            'location' => 'Indonesia',
+            'description' => 'Evaluasi kualitas CV untuk target posisi: '.($targetRole ?: 'Umum'),
+            'requirements' => 'Keahlian teknis relevan, struktur CV jelas, pengalaman proyek atau magang.',
+            'cover_letter' => '-',
+        ];
+
+        $parsed = $this->runGemini($pdfBase64, $context);
+
+        return [
+            'ai_score' => max(0, min(100, (int) $parsed['ai_score'])),
+            'ai_matched_skills' => array_values($parsed['ai_matched_skills'] ?? []),
+            'ai_missing_skills' => array_values($parsed['ai_missing_skills'] ?? []),
+            'ai_summary' => (string) ($parsed['ai_summary'] ?? ''),
+            'ai_feedback' => array_values($parsed['ai_feedback'] ?? []),
+        ];
+    }
+
+    private function runGemini(string $pdfBase64, array $ctx): array
+    {
+        $apiKey = env('GEMINI_API_KEY');
+        $model = env('GEMINI_MODEL', 'gemini-2.5-flash');
+
+        if (! $apiKey) {
+            throw new RuntimeException('GEMINI_API_KEY belum diatur di file backend/.env.');
+        }
+
+        $prompt = <<<PROMPT
+Anda adalah analis rekrutmen senior. Evaluasi kecocokan dokumen CV PDF kandidat terhadap posisi berikut dalam Bahasa Indonesia yang ringkas, objektif, dan profesional.
+
+TARGET POSISI:
+- Posisi: {$ctx['title']}
+- Tipe: {$ctx['type']}
+- Lokasi: {$ctx['location']}
+- Deskripsi: {$ctx['description']}
+- Persyaratan: {$ctx['requirements']}
+- Catatan Kandidat: {$ctx['cover_letter']}
+
+Kembalikan HANYA JSON valid dengan struktur persis berikut:
+{
+  "ai_score": integer 0 sampai 100,
+  "ai_matched_skills": array of string (maksimal 6 skill yang cocok),
+  "ai_missing_skills": array of string (maksimal 5 skill yang belum terlihat),
+  "ai_summary": string (ringkasan objektif 2-3 kalimat),
+  "ai_feedback": array of string (3 saran konkret untuk pelamar)
+}
+PROMPT;
+
+        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+
+        $response = Http::timeout(45)->post($url, [
+            'contents' => [
+                [
+                    'parts' => [
+                        [
+                            'inline_data' => [
+                                'mime_type' => 'application/pdf',
+                                'data' => $pdfBase64,
+                            ],
+                        ],
+                        ['text' => $prompt],
+                    ],
+                ],
+            ],
+            'generationConfig' => [
+                'responseMimeType' => 'application/json',
+                'temperature' => 0.2,
+            ],
+        ]);
+
+        if ($response->failed()) {
+            Log::error('Gemini CV Screening gagal', [
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+            throw new RuntimeException('Layanan analisis CV sedang sibuk. Coba lagi beberapa saat.');
+        }
+
+        $rawText = data_get($response->json(), 'candidates.0.content.parts.0.text');
+        $parsed = json_decode((string) $rawText, true);
+
+        if (! is_array($parsed) || ! isset($parsed['ai_score'])) {
+            throw new RuntimeException('Format hasil analisis tidak valid.');
+        }
+
+        return $parsed;
+    }
+}
