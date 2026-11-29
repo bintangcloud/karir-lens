@@ -104,7 +104,26 @@ PROMPT;
 
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
-        $response = Http::timeout(45)->post($url, [
+        $http = Http::timeout(45);
+
+        if (! ini_get('curl.cainfo') && ! ini_get('openssl.cafile')) {
+            $caCandidates = [
+                env('SSL_CA_BUNDLE'),
+                'C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt',
+                'C:\\Program Files\\Git\\usr\\ssl\\certs\\ca-bundle.crt',
+                'C:\\laragon\\etc\\ssl\\cacert.pem',
+                'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
+            ];
+
+            $caPath = collect($caCandidates)->first(fn ($p) => is_string($p) && $p !== '' && file_exists($p));
+            if ($caPath) {
+                $http = $http->withOptions(['verify' => $caPath]);
+            } elseif (app()->isLocal()) {
+                $http = $http->withoutVerifying();
+            }
+        }
+
+        $response = $http->post($url, [
             'contents' => [
                 [
                     'parts' => [
