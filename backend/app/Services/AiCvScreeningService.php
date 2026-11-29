@@ -75,7 +75,7 @@ class AiCvScreeningService
     private function runGemini(string $pdfBase64, array $ctx): array
     {
         $apiKey = env('GEMINI_API_KEY');
-        $model = env('GEMINI_MODEL', 'gemini-2.5-flash');
+        $model = env('GEMINI_MODEL', 'gemini-3.8-flash');
 
         if (! $apiKey) {
             throw new RuntimeException('GEMINI_API_KEY belum diatur di file backend/.env.');
