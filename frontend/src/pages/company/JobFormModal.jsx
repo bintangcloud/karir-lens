@@ -4,8 +4,14 @@ import toast from 'react-hot-toast'
 import { useCategories } from '@/context/CategoryContext'
 
 export default function JobFormModal({ initialData, onClose, onSubmit }) {
-  const { categories } = useCategories()
+  const { categories, fetchCategories } = useCategories()
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (categories.length === 0) {
+      fetchCategories()
+    }
+  }, [categories.length])
 
   const [form, setForm] = useState({
     category_id: '',
