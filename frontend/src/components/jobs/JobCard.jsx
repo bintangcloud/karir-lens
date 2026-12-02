@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Bookmark, Building2, MapPin } from 'lucide-react'
 import { getStorageUrl } from '@/services/apiClient'
+import { useAuth } from '@/context/AuthContext'
 import { useSavedJobs } from '@/context/SavedJobContext'
 import StatusBadge from '@/components/common/StatusBadge'
 
@@ -12,6 +13,7 @@ const formatSalary = (min, max) => {
 }
 
 export default function JobCard({ job }) {
+  const { isCompany, isAdmin } = useAuth()
   const { isJobSaved, toggleSaveJob } = useSavedJobs()
   const saved = isJobSaved(job.id)
   const logoUrl = getStorageUrl(job.company?.logo)
@@ -47,16 +49,18 @@ export default function JobCard({ job }) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => toggleSaveJob(job.id)}
-            aria-label="Simpan lowongan"
-            className={`rounded-lg p-2 transition ${
-              saved ? 'bg-teal-100 text-teal-800' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-            }`}
-          >
-            <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
-          </button>
+          {!isCompany && !isAdmin && (
+            <button
+              type="button"
+              onClick={() => toggleSaveJob(job.id)}
+              aria-label="Simpan lowongan"
+              className={`rounded-lg p-2 transition ${
+                saved ? 'bg-teal-100 text-teal-800' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+              }`}
+            >
+              <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
+            </button>
+          )}
         </div>
 
         <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">

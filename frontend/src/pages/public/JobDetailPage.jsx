@@ -15,7 +15,7 @@ const formatRupiah = (n) => (n ? `Rp${Number(n).toLocaleString('id-ID')}` : null
 export default function JobDetailPage() {
   const { slug } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated, isApplicant } = useAuth()
+  const { user, isAuthenticated, isApplicant, isCompany, isAdmin } = useAuth()
   const { isJobSaved, toggleSaveJob } = useSavedJobs()
 
   const [job, setJob] = useState(null)
@@ -140,35 +140,92 @@ export default function JobDetailPage() {
 
         <aside className="space-y-4 lg:col-span-4">
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h3 className="text-base font-semibold text-slate-800">Tertarik dengan posisi ini?</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Anda dapat langsung melamar dengan CV PDF atau mengecek kecocokan CV terlebih dahulu sebelum mengirim.
-            </p>
-            <div className="mt-5 flex flex-col gap-2.5">
-              <button
-                type="button"
-                disabled={job.status !== 'open'}
-                onClick={handleOpenApply}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800/80 disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" />
-                {job.status === 'open' ? 'Lamar Sekarang' : 'Lowongan Ditutup'}
-              </button>
-              <Link
-                to={`/cv-checker?job_id=${job.id}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-teal-800 px-5 py-2 text-sm font-medium text-slate-800 transition hover:bg-teal-700 hover:text-white"
-              >
-                <FileCheck2 className="h-4 w-4" /> Cek Kecocokan CV Dulu
-              </Link>
-              <button
-                type="button"
-                onClick={() => toggleSaveJob(job.id)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-              >
-                <Bookmark className={`h-4 w-4 ${saved ? 'fill-teal-800 text-teal-800' : ''}`} />
-                {saved ? 'Tersimpan' : 'Simpan Lowongan'}
-              </button>
-            </div>
+            {isCompany ? (
+              <>
+                <h3 className="text-base font-semibold text-slate-800">
+                  {job.company?.id === user?.company?.id
+                    ? 'Lowongan Perusahaan Anda'
+                    : 'Mode Akun Perusahaan / HR'}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  {job.company?.id === user?.company?.id
+                    ? 'Anda dapat langsung meninjau daftar pelamar atau memperbarui detail posisi ini dari Dashboard HR.'
+                    : 'Akun Perusahaan/HR tidak dapat melamar atau menyimpan lowongan. Gunakan akun Pelamar jika ingin melamar pekerjaan.'}
+                </p>
+                <div className="mt-5 flex flex-col gap-2.5">
+                  {job.company?.id === user?.company?.id ? (
+                    <>
+                      <Link
+                        to={`/dashboard/jobs/${job.id}/applicants`}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800/80"
+                      >
+                        Tinjau Pelamar Lowongan Ini
+                      </Link>
+                      <Link
+                        to="/dashboard/jobs"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+                      >
+                        Kelola Lowongan
+                      </Link>
+                    </>
+                  ) : (
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800/80"
+                    >
+                      Kembali ke Dashboard HR
+                    </Link>
+                  )}
+                </div>
+              </>
+            ) : isAdmin ? (
+              <>
+                <h3 className="text-base font-semibold text-slate-800">Mode Super Admin</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Akun Super Admin hanya bertugas memantau dan memoderasi lowongan, tidak dapat melamar pekerjaan.
+                </p>
+                <div className="mt-5">
+                  <Link
+                    to="/admin"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800/80"
+                  >
+                    Buka Panel Admin
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="text-base font-semibold text-slate-800">Tertarik dengan posisi ini?</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Anda dapat langsung melamar dengan CV PDF atau mengecek kecocokan CV terlebih dahulu sebelum mengirim.
+                </p>
+                <div className="mt-5 flex flex-col gap-2.5">
+                  <button
+                    type="button"
+                    disabled={job.status !== 'open'}
+                    onClick={handleOpenApply}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800/80 disabled:opacity-40"
+                  >
+                    <Send className="h-4 w-4" />
+                    {job.status === 'open' ? 'Lamar Sekarang' : 'Lowongan Ditutup'}
+                  </button>
+                  <Link
+                    to={`/cv-checker?job_id=${job.id}`}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-teal-800 px-5 py-2 text-sm font-medium text-slate-800 transition hover:bg-teal-700 hover:text-white"
+                  >
+                    <FileCheck2 className="h-4 w-4" /> Cek Kecocokan CV Dulu
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => toggleSaveJob(job.id)}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <Bookmark className={`h-4 w-4 ${saved ? 'fill-teal-800 text-teal-800' : ''}`} />
+                    {saved ? 'Tersimpan' : 'Simpan Lowongan'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="rounded-xl bg-teal-200/70 p-6">

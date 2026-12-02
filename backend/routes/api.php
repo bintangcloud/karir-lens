@@ -32,14 +32,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Cek CV mandiri (Pelamar) & Analisis per lamaran + Chat (ApplicationPolicy)
-    Route::post('/ai/check-cv', [AiController::class, 'preview']);
+    // Analisis per lamaran + Chat (dijaga ApplicationPolicy: Pelamar pemilik & HR pemilik lowongan)
     Route::post('/applications/{application}/ai-analyze', [AiController::class, 'analyze']);
     Route::get('/applications/{application}/messages', [MessageController::class, 'index']);
     Route::post('/applications/{application}/messages', [MessageController::class, 'store']);
 
     // Khusus Pelamar (Applicant)
     Route::middleware('role:applicant')->group(function () {
+        Route::post('/ai/check-cv', [AiController::class, 'preview']);
         Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store']);
         Route::get('/my-applications', [ApplicationController::class, 'myApplications']);
         Route::get('/saved-jobs', [SavedJobController::class, 'index']);

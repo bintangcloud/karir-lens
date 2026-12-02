@@ -10,7 +10,7 @@ import { useJobs } from '@/context/JobContext'
 import { useApplications } from '@/context/ApplicationContext'
 
 export default function CvCheckerPage() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isApplicant, isCompany, isAdmin } = useAuth()
   const { jobs } = useJobs()
   const { previewCheckCv, submitting } = useApplications()
   const [searchParams] = useSearchParams()
@@ -38,6 +38,10 @@ export default function CvCheckerPage() {
     e.preventDefault()
     if (!isAuthenticated) {
       toast.error('Silakan masuk terlebih dahulu untuk memindai CV.')
+      return
+    }
+    if (!isApplicant) {
+      toast.error('Fitur Cek CV Mandiri hanya tersedia untuk akun Pelamar.')
       return
     }
     if (!cvFile) {
@@ -133,12 +137,22 @@ export default function CvCheckerPage() {
                 </Link>{' '}
                 untuk menjalankan pemindaian.
               </p>
+            ) : !isApplicant ? (
+              <p className="text-xs font-medium text-amber-700">
+                Fitur Cek CV Mandiri khusus untuk akun Pelamar.{' '}
+                <Link
+                  to={isAdmin ? '/admin' : isCompany ? '/dashboard' : '/'}
+                  className="font-semibold text-teal-800 underline"
+                >
+                  Kembali ke {isAdmin ? 'Panel Admin' : 'Dashboard HR'}
+                </Link>
+              </p>
             ) : (
               <span className="text-xs text-slate-500">Hasil analisis muncul dalam 3–8 detik.</span>
             )}
             <button
               type="submit"
-              disabled={submitting || !isAuthenticated}
+              disabled={submitting || !isAuthenticated || !isApplicant}
               className="inline-flex items-center gap-2 rounded-lg bg-teal-800 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800/80 disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
