@@ -84,13 +84,18 @@ class CompanyJobController extends Controller
     {
         Gate::authorize('update', $job);
 
+        $salaryMaxRules = ['nullable', 'integer', 'min:0'];
+        if ($request->filled('salary_min')) {
+            $salaryMaxRules[] = 'gte:salary_min';
+        }
+
         $validated = $request->validate([
             'category_id' => ['sometimes', 'exists:job_categories,id'],
             'title' => ['sometimes', 'string', 'max:150'],
             'type' => ['sometimes', 'in:fulltime,internship,parttime,remote'],
             'location' => ['sometimes', 'string', 'max:120'],
             'salary_min' => ['nullable', 'integer', 'min:0'],
-            'salary_max' => ['nullable', 'integer'],
+            'salary_max' => $salaryMaxRules,
             'description' => ['sometimes', 'string'],
             'requirements' => ['sometimes', 'string'],
             'status' => ['sometimes', 'in:open,closed'],

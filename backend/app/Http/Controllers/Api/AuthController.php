@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -22,22 +23,26 @@ class AuthController extends Controller
             'company_name' => ['required_if:role,company', 'nullable', 'string', 'max:150'],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => $validated['role'],
-        ]);
-
-        if ($user->role === 'company') {
-            $companyName = $validated['company_name'] ?: $user->name;
-            Company::create([
-                'user_id' => $user->id,
-                'name' => $companyName,
-                'slug' => Str::slug($companyName).'-'.Str::lower(Str::random(4)),
-                'location' => 'Indonesia',
+        $user = DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'role' => $validated['role'],
             ]);
-        }
+
+            if ($user->role === 'company') {
+                $companyName = $validated['company_name'] ?: $user->name;
+                Company::create([
+                    'user_id' => $user->id,
+                    'name' => $companyName,
+                    'slug' => Str::slug($companyName).'-'.Str::lower(Str::random(4)),
+                    'location' => 'Indonesia',
+                ]);
+            }
+
+            return $user;
+        });
 
         $token = $user->createToken('karirlens-token')->plainTextToken;
 
