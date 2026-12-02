@@ -34,9 +34,11 @@ export default function Navbar() {
           <NavLink to="/jobs" className={linkClass}>
             Lowongan
           </NavLink>
-          <NavLink to="/cv-checker" className={linkClass}>
-            Cek CV
-          </NavLink>
+          {!isCompany && !isAdmin && (
+            <NavLink to="/cv-checker" className={linkClass}>
+              Cek CV
+            </NavLink>
+          )}
           {isApplicant && (
             <>
               <NavLink to="/my-applications" className={linkClass}>
@@ -111,7 +113,9 @@ export default function Navbar() {
           <div className="flex flex-col gap-2.5">
             <Link to="/" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Beranda</Link>
             <Link to="/jobs" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Lowongan</Link>
-            <Link to="/cv-checker" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Cek CV</Link>
+            {!isCompany && !isAdmin && (
+              <Link to="/cv-checker" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Cek CV</Link>
+            )}
             {isApplicant && (
               <>
                 <Link to="/my-applications" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Lamaran Saya</Link>
