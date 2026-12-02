@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Briefcase, Building2, Loader2 } from 'lucide-react'
+import { ArrowLeft, Briefcase, Building2, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import SeoHead from '@/components/common/SeoHead'
 import { useAuth } from '@/context/AuthContext'
@@ -39,10 +39,20 @@ export default function RegisterPage() {
       <SeoHead title="Daftar Akun" description="Buat akun pelamar atau perusahaan di KarirLens." />
 
       <div className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:col-span-6 lg:px-20">
-        <Link to="/" className="dm-sans text-xl font-bold tracking-tight">
-          <span className="text-teal-700">Karir</span>
-          <span className="font-semibold text-slate-400">Lens</span>
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link to="/" className="dm-sans text-xl font-bold tracking-tight">
+            <span className="text-teal-700">Karir</span>
+            <span className="font-semibold text-slate-400">Lens</span>
+          </Link>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-teal-700 hover:text-teal-800"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Kembali
+          </Link>
+        </div>
 
         <div className="mx-auto my-8 w-full max-w-sm">
           <h1 className="text-3xl font-bold text-slate-800">Buat akun KarirLens</h1>
