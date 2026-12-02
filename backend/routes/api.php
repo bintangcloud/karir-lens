@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminCategoryController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\ApplicationController;
@@ -68,9 +69,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/jobs', [AdminController::class, 'jobs']);
         Route::patch('/jobs/{job}/status', [AdminController::class, 'toggleJobStatus']);
 
-        Route::get('/categories', [AdminController::class, 'categories']);
-        Route::post('/categories', [AdminController::class, 'storeCategory']);
-        Route::put('/categories/{category}', [AdminController::class, 'updateCategory']);
-        Route::delete('/categories/{category}', [AdminController::class, 'destroyCategory']);
+        Route::get('/categories', [AdminCategoryController::class, 'index']);
+        Route::post('/categories', [AdminCategoryController::class, 'store']);
+        Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
+        Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
     });
 });
