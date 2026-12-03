@@ -4,9 +4,11 @@ import SeoHead from '@/components/common/SeoHead'
 import Reveal from '@/components/common/Reveal'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import JobCard from '@/components/jobs/JobCard'
+import { useAuth } from '@/context/AuthContext'
 import { useJobs } from '@/context/JobContext'
 
 export default function HomePage() {
+  const { isAuthenticated, isApplicant, isCompany, isAdmin } = useAuth()
   const { jobs, loading } = useJobs()
 
   return (
@@ -19,19 +21,21 @@ export default function HomePage() {
       {/* 1. DATANOVA AIRY HERO + SKILLINE SCROLL & FLOATING ANIMATIONS */}
       <section className="bg-linear-to-b from-teal-200 via-transparent to-white pt-32 pb-16 sm:pt-40">
         <div className="mx-auto max-w-[85rem] px-4 text-center sm:px-6 lg:px-8">
-          <Reveal animation="fade-down">
-            <Link
-              to="/cv-checker"
-              className="mx-auto inline-flex items-center gap-2.5 rounded-xl bg-slate-50 p-1.5 pr-4 shadow-md transition duration-300 hover:-translate-y-0.5 hover:shadow-lg"
-            >
-              <span className="rounded-lg bg-linear-to-r from-teal-800 to-teal-700 px-3 py-1 text-xs font-semibold text-white">
-                KarirLens CV Check
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-700">
-                Cek kecocokan CV sebelum melamar <ChevronRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
-          </Reveal>
+          {!isCompany && !isAdmin && (
+            <Reveal animation="fade-down">
+              <Link
+                to="/cv-checker"
+                className="mx-auto inline-flex items-center gap-2.5 rounded-xl bg-slate-50 p-1.5 pr-4 shadow-md transition duration-300 hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                <span className="rounded-lg bg-linear-to-r from-teal-800 to-teal-700 px-3 py-1 text-xs font-semibold text-white">
+                  KarirLens CV Check
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-700">
+                  Cek kecocokan CV sebelum melamar <ChevronRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            </Reveal>
+          )}
 
           <Reveal animation="fade-up" delay={100}>
             <h1 className="mx-auto mt-8 max-w-4xl text-4xl font-bold tracking-tight text-balance text-slate-800 sm:text-5xl md:text-6xl lg:text-7xl">
@@ -47,12 +51,28 @@ export default function HomePage() {
 
           <Reveal animation="fade-up" delay={300}>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <Link
-                to="/cv-checker"
-                className="rounded-lg border-2 border-teal-800 px-6 py-2.5 text-sm font-medium text-slate-800 transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-700 hover:bg-teal-700 hover:text-white"
-              >
-                Cek Kecocokan CV
-              </Link>
+              {isCompany ? (
+                <Link
+                  to="/dashboard"
+                  className="rounded-lg border-2 border-teal-800 px-6 py-2.5 text-sm font-medium text-slate-800 transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-700 hover:bg-teal-700 hover:text-white"
+                >
+                  Buka Dashboard HR
+                </Link>
+              ) : isAdmin ? (
+                <Link
+                  to="/admin"
+                  className="rounded-lg border-2 border-teal-800 px-6 py-2.5 text-sm font-medium text-slate-800 transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-700 hover:bg-teal-700 hover:text-white"
+                >
+                  Buka Panel Admin
+                </Link>
+              ) : (
+                <Link
+                  to="/cv-checker"
+                  className="rounded-lg border-2 border-teal-800 px-6 py-2.5 text-sm font-medium text-slate-800 transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-700 hover:bg-teal-700 hover:text-white"
+                >
+                  Cek Kecocokan CV
+                </Link>
+              )}
               <Link
                 to="/jobs"
                 className="rounded-lg border border-transparent bg-teal-800 px-6 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-800/80"
@@ -124,10 +144,11 @@ export default function HomePage() {
               </p>
               <div className="mt-7">
                 <Link
-                  to="/cv-checker"
+                  to={isCompany ? '/dashboard/jobs' : isAdmin ? '/admin' : '/cv-checker'}
                   className="inline-flex items-center gap-2 rounded-lg bg-teal-50 py-2.5 pr-4 pl-5 text-sm font-medium text-slate-700 transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-50/80"
                 >
-                  Cek CV Sekarang <ArrowRight className="h-4 w-4" />
+                  {isCompany ? 'Kelola Lowongan Anda' : isAdmin ? 'Buka Panel Admin' : 'Cek CV Sekarang'}{' '}
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </Reveal>
@@ -223,13 +244,47 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col justify-center p-6 md:p-8">
-              <p className="text-sm font-medium text-slate-600">Siap membuka lowongan untuk tim Anda?</p>
-              <Link
-                to="/register"
-                className="mt-3 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline"
-              >
-                Daftar Sebagai Perusahaan <ArrowRight className="h-4 w-4" />
-              </Link>
+              {isApplicant ? (
+                <>
+                  <p className="text-sm font-medium text-slate-600">Pantau progres lamaran &amp; pesan dari HR.</p>
+                  <Link
+                    to="/my-applications"
+                    className="mt-3 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline"
+                  >
+                    Lihat Lamaran Saya <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </>
+              ) : isCompany ? (
+                <>
+                  <p className="text-sm font-medium text-slate-600">Kelola lowongan dan tinjau kandidat terbaik tim Anda.</p>
+                  <Link
+                    to="/dashboard"
+                    className="mt-3 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline"
+                  >
+                    Buka Dashboard HR <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </>
+              ) : isAdmin ? (
+                <>
+                  <p className="text-sm font-medium text-slate-600">Kelola kategori, pengguna, dan moderasi platform.</p>
+                  <Link
+                    to="/admin"
+                    className="mt-3 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline"
+                  >
+                    Buka Panel Admin <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-slate-600">Siap membuka lowongan untuk tim Anda?</p>
+                  <Link
+                    to="/register"
+                    className="mt-3 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline"
+                  >
+                    Daftar Sebagai Perusahaan <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </Reveal>
@@ -264,31 +319,33 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. BOTTOM CTA */}
-      <section className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:px-8">
-        <Reveal animation="zoom-in">
-          <h2 className="text-3xl font-bold text-balance text-slate-800 sm:text-5xl">
-            Siap melangkah ke karir berikutnya?
-          </h2>
-          <p className="mt-4 text-base text-slate-600">
-            Buat akun pelamar untuk mulai memindai CV-mu, atau buka ruang rekrutmen perusahaan Anda hari ini.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link
-              to="/register"
-              className="rounded-lg bg-teal-800 px-6 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-800/80"
-            >
-              Buat Akun Sekarang
-            </Link>
-            <Link
-              to="/jobs"
-              className="rounded-lg border-2 border-teal-800 px-6 py-2.5 text-sm font-medium text-slate-800 transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-700 hover:text-white"
-            >
-              Jelajahi Lowongan
-            </Link>
-          </div>
-        </Reveal>
-      </section>
+      {/* 5. BOTTOM CTA — hanya tampil untuk pengunjung yang belum login */}
+      {!isAuthenticated && (
+        <section className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:px-8">
+          <Reveal animation="zoom-in">
+            <h2 className="text-3xl font-bold text-balance text-slate-800 sm:text-5xl">
+              Siap melangkah ke karir berikutnya?
+            </h2>
+            <p className="mt-4 text-base text-slate-600">
+              Buat akun pelamar untuk mulai memindai CV-mu, atau buka ruang rekrutmen perusahaan Anda hari ini.
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <Link
+                to="/register"
+                className="rounded-lg bg-teal-800 px-6 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-800/80"
+              >
+                Buat Akun Sekarang
+              </Link>
+              <Link
+                to="/jobs"
+                className="rounded-lg border-2 border-teal-800 px-6 py-2.5 text-sm font-medium text-slate-800 transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-700 hover:text-white"
+              >
+                Jelajahi Lowongan
+              </Link>
+            </div>
+          </Reveal>
+        </section>
+      )}
     </div>
   )
 }
