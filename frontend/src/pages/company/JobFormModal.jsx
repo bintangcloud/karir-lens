@@ -6,12 +6,13 @@ import { useCategories } from '@/context/CategoryContext'
 export default function JobFormModal({ initialData, onClose, onSubmit }) {
   const { categories, fetchCategories } = useCategories()
   const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState({})
 
   useEffect(() => {
     if (categories.length === 0) {
       fetchCategories()
     }
-  }, [categories.length])
+  }, [categories.length, fetchCategories])
 
   const [form, setForm] = useState({
     category_id: '',
@@ -48,8 +49,21 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
     }
   }, [initialData, categories])
 
+  const handleChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }))
+    }
+  }
+
+  const inputClass = (field) =>
+    `w-full rounded-lg border bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none ${
+      errors[field] ? 'border-rose-500' : 'border-slate-200 focus:border-teal-800'
+    }`
+
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setErrors({})
     setSaving(true)
 
     try {
@@ -62,7 +76,12 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
 
       onClose()
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Gagal menyimpan lowongan.')
+      if (err.response?.status === 422) {
+        setErrors(err.response.data.errors || {})
+        toast.error('Periksa kembali isian formulir lowongan.')
+      } else {
+        toast.error(err.response?.data?.message || 'Gagal menyimpan lowongan.')
+      }
     } finally {
       setSaving(false)
     }
@@ -77,6 +96,7 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
           </h3>
 
           <button
+            type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
           >
@@ -84,7 +104,7 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -92,11 +112,13 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
               </label>
               <input
                 type="text"
-                required
                 value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('title', e.target.value)}
+                className={inputClass('title')}
               />
+              {errors.title && (
+                <p className="mt-1 text-xs text-rose-600">{errors.title[0]}</p>
+              )}
             </div>
 
             <div>
@@ -104,10 +126,9 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
                 Kategori *
               </label>
               <select
-                required
                 value={form.category_id}
-                onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('category_id', e.target.value)}
+                className={inputClass('category_id')}
               >
                 <option value="">Pilih kategori</option>
                 {categories.map((c) => (
@@ -116,6 +137,11 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
                   </option>
                 ))}
               </select>
+              {errors.category_id && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {errors.category_id[0]}
+                </p>
+              )}
             </div>
 
             <div>
@@ -124,14 +150,17 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
               </label>
               <select
                 value={form.type}
-                onChange={(e) => setForm({ ...form, type: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('type', e.target.value)}
+                className={inputClass('type')}
               >
                 <option value="fulltime">Full-Time</option>
                 <option value="internship">Magang</option>
                 <option value="parttime">Part-Time</option>
                 <option value="remote">Remote</option>
               </select>
+              {errors.type && (
+                <p className="mt-1 text-xs text-rose-600">{errors.type[0]}</p>
+              )}
             </div>
 
             <div>
@@ -140,11 +169,15 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
               </label>
               <input
                 type="text"
-                required
                 value={form.location}
-                onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('location', e.target.value)}
+                className={inputClass('location')}
               />
+              {errors.location && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {errors.location[0]}
+                </p>
+              )}
             </div>
 
             <div>
@@ -154,9 +187,14 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
               <input
                 type="date"
                 value={form.deadline}
-                onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('deadline', e.target.value)}
+                className={inputClass('deadline')}
               />
+              {errors.deadline && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {errors.deadline[0]}
+                </p>
+              )}
             </div>
 
             <div>
@@ -166,9 +204,14 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
               <input
                 type="number"
                 value={form.salary_min}
-                onChange={(e) => setForm({ ...form, salary_min: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('salary_min', e.target.value)}
+                className={inputClass('salary_min')}
               />
+              {errors.salary_min && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {errors.salary_min[0]}
+                </p>
+              )}
             </div>
 
             <div>
@@ -178,9 +221,14 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
               <input
                 type="number"
                 value={form.salary_max}
-                onChange={(e) => setForm({ ...form, salary_max: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('salary_max', e.target.value)}
+                className={inputClass('salary_max')}
               />
+              {errors.salary_max && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {errors.salary_max[0]}
+                </p>
+              )}
             </div>
           </div>
 
@@ -190,11 +238,15 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
             </label>
             <textarea
               rows={3}
-              required
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+              onChange={(e) => handleChange('description', e.target.value)}
+              className={inputClass('description')}
             />
+            {errors.description && (
+              <p className="mt-1 text-xs text-rose-600">
+                {errors.description[0]}
+              </p>
+            )}
           </div>
 
           <div>
@@ -203,11 +255,15 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
             </label>
             <textarea
               rows={3}
-              required
               value={form.requirements}
-              onChange={(e) => setForm({ ...form, requirements: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+              onChange={(e) => handleChange('requirements', e.target.value)}
+              className={inputClass('requirements')}
             />
+            {errors.requirements && (
+              <p className="mt-1 text-xs text-rose-600">
+                {errors.requirements[0]}
+              </p>
+            )}
           </div>
 
           {initialData && (
@@ -217,8 +273,8 @@ export default function JobFormModal({ initialData, onClose, onSubmit }) {
               </label>
               <select
                 value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+                onChange={(e) => handleChange('status', e.target.value)}
+                className={inputClass('status')}
               >
                 <option value="open">Aktif (Menerima Lamaran)</option>
                 <option value="closed">Ditutup</option>

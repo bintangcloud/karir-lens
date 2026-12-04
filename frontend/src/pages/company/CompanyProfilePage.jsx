@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext'
 export default function CompanyProfilePage() {
   const { profile, loading, fetchProfile, updateProfile } = useCompany()
   const { refreshUser } = useAuth()
+
   const [form, setForm] = useState({
     name: '',
     industry: '',
@@ -17,9 +18,11 @@ export default function CompanyProfilePage() {
     website: '',
     description: '',
   })
+
   const [logoFile, setLogoFile] = useState(null)
   const [preview, setPreview] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState({})
 
   useEffect(() => {
     fetchProfile()
@@ -38,6 +41,13 @@ export default function CompanyProfilePage() {
     }
   }, [profile])
 
+  const handleChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }))
+    }
+  }
+
   const handleLogoChange = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -49,15 +59,23 @@ export default function CompanyProfilePage() {
 
     setLogoFile(file)
     setPreview(URL.createObjectURL(file))
+    if (errors.logo) {
+      setErrors((prev) => ({ ...prev, logo: undefined }))
+    }
   }
+
+  const inputClass = (field) =>
+    `w-full rounded-lg border bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none ${
+      errors[field] ? 'border-rose-500' : 'border-slate-200 focus:border-teal-800'
+    }`
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setErrors({})
     setSaving(true)
 
     try {
       const fd = new FormData()
-
       Object.entries(form).forEach(([k, v]) => {
         if (v !== null && v !== undefined) fd.append(k, v)
       })
@@ -68,7 +86,12 @@ export default function CompanyProfilePage() {
       await refreshUser()
       setLogoFile(null)
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Gagal menyimpan profil.')
+      if (err.response?.status === 422) {
+        setErrors(err.response.data.errors || {})
+        toast.error('Periksa kembali data profil perusahaan.')
+      } else {
+        toast.error(err.response?.data?.message || 'Gagal menyimpan profil.')
+      }
     } finally {
       setSaving(false)
     }
@@ -87,11 +110,10 @@ export default function CompanyProfilePage() {
       </h1>
 
       <p className="mt-1 text-sm text-slate-600">
-        Informasi ini ditampilkan secara publik pada halaman profil perusahaan
-        dan setiap lowongan Anda.
+        Informasi ini ditampilkan secara publik pada halaman profil perusahaan dan setiap lowongan Anda.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
         <div className="flex items-center gap-5">
           {preview ? (
             <img
@@ -120,6 +142,10 @@ export default function CompanyProfilePage() {
             <p className="mt-1.5 text-[11px] text-slate-400">
               JPG, PNG, atau WebP maksimal 2 MB.
             </p>
+
+            {errors.logo && (
+              <p className="mt-1 text-xs text-rose-600">{errors.logo[0]}</p>
+            )}
           </div>
         </div>
 
@@ -130,11 +156,13 @@ export default function CompanyProfilePage() {
             </label>
             <input
               type="text"
-              required
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+              onChange={(e) => handleChange('name', e.target.value)}
+              className={inputClass('name')}
             />
+            {errors.name && (
+              <p className="mt-1 text-xs text-rose-600">{errors.name[0]}</p>
+            )}
           </div>
 
           <div>
@@ -144,9 +172,12 @@ export default function CompanyProfilePage() {
             <input
               type="text"
               value={form.industry}
-              onChange={(e) => setForm({ ...form, industry: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+              onChange={(e) => handleChange('industry', e.target.value)}
+              className={inputClass('industry')}
             />
+            {errors.industry && (
+              <p className="mt-1 text-xs text-rose-600">{errors.industry[0]}</p>
+            )}
           </div>
 
           <div>
@@ -156,9 +187,12 @@ export default function CompanyProfilePage() {
             <input
               type="text"
               value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+              onChange={(e) => handleChange('location', e.target.value)}
+              className={inputClass('location')}
             />
+            {errors.location && (
+              <p className="mt-1 text-xs text-rose-600">{errors.location[0]}</p>
+            )}
           </div>
 
           <div>
@@ -168,9 +202,13 @@ export default function CompanyProfilePage() {
             <input
               type="url"
               value={form.website}
-              onChange={(e) => setForm({ ...form, website: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+              onChange={(e) => handleChange('website', e.target.value)}
+              placeholder="https://perusahaan.id"
+              className={inputClass('website')}
             />
+            {errors.website && (
+              <p className="mt-1 text-xs text-rose-600">{errors.website[0]}</p>
+            )}
           </div>
         </div>
 
@@ -181,9 +219,14 @@ export default function CompanyProfilePage() {
           <textarea
             rows={4}
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
+            onChange={(e) => handleChange('description', e.target.value)}
+            className={inputClass('description')}
           />
+          {errors.description && (
+            <p className="mt-1 text-xs text-rose-600">
+              {errors.description[0]}
+            </p>
+          )}
         </div>
 
         <button
