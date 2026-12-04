@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import apiClient from '@/services/apiClient'
 import { useAuth } from '@/context/AuthContext'
@@ -7,28 +8,34 @@ const SavedJobContext = createContext(null)
 
 export function SavedJobProvider({ children }) {
   const { isAuthenticated, isApplicant } = useAuth()
-  const [savedJobs, setSavedJobs] = useState([])
-  const [loading, setLoading] = useState(false)
+  const queryClient = useQueryClient()
+
+  const { data: savedJobs = [], isLoading: loading } = useQuery({
+    queryKey: ['saved-jobs'],
+    queryFn: async () => {
+      const res = await apiClient.get('/saved-jobs')
+      return res.data?.data ?? []
+    },
+    enabled: Boolean(isAuthenticated && isApplicant),
+  })
 
   const fetchSavedJobs = useCallback(async () => {
-    if (!isAuthenticated || !isApplicant) {
-      setSavedJobs([])
-      return
-    }
-    setLoading(true)
-    try {
-      const res = await apiClient.get('/saved-jobs')
-      setSavedJobs(res.data?.data ?? [])
-    } catch {
-      setSavedJobs([])
-    } finally {
-      setLoading(false)
-    }
-  }, [isAuthenticated, isApplicant])
+    await queryClient.invalidateQueries({ queryKey: ['saved-jobs'] })
+  }, [queryClient])
 
-  useEffect(() => {
-    fetchSavedJobs()
-  }, [fetchSavedJobs])
+  const toggleMutation = useMutation({
+    mutationFn: async (jobId) => {
+      const res = await apiClient.post(`/saved-jobs/${jobId}`)
+      return res.data?.data?.saved
+    },
+    onSuccess: (saved) => {
+      toast.success(saved ? 'Disimpan ke daftar favorit' : 'Dihapus dari daftar tersimpan')
+      queryClient.invalidateQueries({ queryKey: ['saved-jobs'] })
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.message || 'Gagal memperbarui simpanan.')
+    },
+  })
 
   const isJobSaved = (jobId) => savedJobs.some((item) => item.id === jobId)
 
@@ -42,13 +49,8 @@ export function SavedJobProvider({ children }) {
       return false
     }
     try {
-      const res = await apiClient.post(`/saved-jobs/${jobId}`)
-      const saved = res.data?.data?.saved
-      toast.success(saved ? 'Disimpan ke daftar favorit' : 'Dihapus dari daftar tersimpan')
-      await fetchSavedJobs()
-      return saved
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Gagal memperbarui simpanan.')
+      return await toggleMutation.mutateAsync(jobId)
+    } catch {
       return false
     }
   }

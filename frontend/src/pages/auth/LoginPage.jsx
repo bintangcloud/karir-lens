@@ -12,15 +12,22 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [errors, setErrors] = useState({})
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setErrors({})
     setSubmitting(true)
     try {
       const user = await login({ email, password })
       navigate(user.role === 'admin' ? '/admin' : user.role === 'company' ? '/dashboard' : '/jobs')
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Email atau kata sandi salah.')
+      if (err.response?.status === 422) {
+        setErrors(err.response.data.errors || {})
+        toast.error('Periksa kembali format email dan kata sandi.')
+      } else {
+        toast.error(err.response?.data?.message || 'Email atau kata sandi salah.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -52,17 +59,22 @@ export default function LoginPage() {
             Masuk untuk memantau lamaran, cek CV, atau mengelola rekrutmen tim Anda.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">Alamat Email</label>
               <input
                 type="email"
-                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
+                }}
                 placeholder="nama@email.com"
-                className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-teal-800 focus:outline-none"
+                className={`w-full rounded-lg border bg-white px-4 py-2.5 text-sm text-slate-800 focus:outline-none ${
+                  errors.email ? 'border-rose-500' : 'border-slate-200 focus:border-teal-800'
+                }`}
               />
+              {errors.email && <p className="mt-1 text-xs text-rose-600">{errors.email[0]}</p>}
             </div>
 
             <div>
@@ -70,11 +82,15 @@ export default function LoginPage() {
               <div className="relative">
                 <input
                   type={showPass ? 'text' : 'password'}
-                  required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }))
+                  }}
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pr-11 pl-4 text-sm text-slate-800 focus:border-teal-800 focus:outline-none"
+                  className={`w-full rounded-lg border bg-white py-2.5 pr-11 pl-4 text-sm text-slate-800 focus:outline-none ${
+                    errors.password ? 'border-rose-500' : 'border-slate-200 focus:border-teal-800'
+                  }`}
                 />
                 <button
                   type="button"
@@ -84,6 +100,7 @@ export default function LoginPage() {
                   {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              {errors.password && <p className="mt-1 text-xs text-rose-600">{errors.password[0]}</p>}
             </div>
 
             <button
