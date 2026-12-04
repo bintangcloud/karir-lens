@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import SeoHead from '@/components/common/SeoHead'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import EmptyState from '@/components/common/EmptyState'
@@ -7,7 +7,7 @@ import JobCard from '@/components/jobs/JobCard'
 import { useJobs } from '@/context/JobContext'
 
 export default function JobsPage() {
-  const { jobs, pagination, loading, updateFilter, resetFilters } = useJobs()
+  const { jobs, pagination, loading, isError, refetch, updateFilter, resetFilters } = useJobs()
 
   return (
     <div className="mx-auto max-w-[85rem] px-4 pt-28 pb-16 sm:px-6 lg:px-8">
@@ -28,6 +28,20 @@ export default function JobsPage() {
       <div className="mt-8">
         {loading ? (
           <LoadingSpinner label="Mencari lowongan..." />
+        ) : isError ? (
+          <EmptyState
+            title="Gagal memuat daftar lowongan"
+            description="Pastikan server backend Laravel berjalan, lalu coba muat ulang."
+            action={
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-800 px-5 py-2 text-xs font-medium text-white hover:bg-teal-800/80"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Muat Ulang
+              </button>
+            }
+          />
         ) : jobs.length === 0 ? (
           <EmptyState
             title="Lowongan tidak ditemukan"

@@ -1,30 +1,31 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import apiClient from '@/services/apiClient'
 
 const CategoryContext = createContext(null)
 
 export function CategoryProvider({ children }) {
-  const [categories, setCategories] = useState([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
 
-  const fetchCategories = async () => {
-    setLoading(true)
-    try {
+  const {
+    data: categories = [],
+    isLoading: loading,
+    isError,
+  } = useQuery({
+    queryKey: ['categories'],
+    queryFn: async () => {
       const res = await apiClient.get('/categories')
-      setCategories(res.data?.data ?? [])
-    } catch {
-      setCategories([])
-    } finally {
-      setLoading(false)
-    }
-  }
+      return res.data?.data ?? []
+    },
+    staleTime: 60_000,
+  })
 
-  useEffect(() => {
-    fetchCategories()
-  }, [])
+  const fetchCategories = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['categories'] })
+  }, [queryClient])
 
   return (
-    <CategoryContext.Provider value={{ categories, loading, fetchCategories }}>
+    <CategoryContext.Provider value={{ categories, loading, isError, fetchCategories }}>
       {children}
     </CategoryContext.Provider>
   )

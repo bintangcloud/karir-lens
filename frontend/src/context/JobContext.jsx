@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import apiClient from '@/services/apiClient'
 
 const JobContext = createContext(null)
@@ -12,35 +13,36 @@ const INITIAL_FILTERS = {
 }
 
 export function JobProvider({ children }) {
-  const [jobs, setJobs] = useState([])
-  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 })
+  const queryClient = useQueryClient()
   const [filters, setFilters] = useState(INITIAL_FILTERS)
-  const [loading, setLoading] = useState(true)
-
-  const fetchJobs = useCallback(async (activeFilters = filters) => {
-    setLoading(true)
-    try {
-      const res = await apiClient.get('/jobs', { params: activeFilters })
-      const payload = res.data?.data
-      setJobs(payload?.data ?? [])
-      setPagination({
-        current_page: payload?.current_page ?? 1,
-        last_page: payload?.last_page ?? 1,
-        total: payload?.total ?? 0,
-      })
-    } catch {
-      setJobs([])
-    } finally {
-      setLoading(false)
-    }
-  }, [filters])
+  const [debouncedFilters, setDebouncedFilters] = useState(INITIAL_FILTERS)
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchJobs(filters)
+      setDebouncedFilters(filters)
     }, 250)
     return () => clearTimeout(timer)
-  }, [filters, fetchJobs])
+  }, [filters])
+
+  const { data, isLoading: loading, isError, refetch } = useQuery({
+    queryKey: ['jobs', debouncedFilters],
+    queryFn: async () => {
+      const res = await apiClient.get('/jobs', { params: debouncedFilters })
+      return res.data?.data ?? { data: [], current_page: 1, last_page: 1, total: 0 }
+    },
+    placeholderData: keepPreviousData,
+  })
+
+  const jobs = data?.data ?? []
+  const pagination = {
+    current_page: data?.current_page ?? 1,
+    last_page: data?.last_page ?? 1,
+    total: data?.total ?? 0,
+  }
+
+  const fetchJobs = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['jobs'] })
+  }, [queryClient])
 
   const updateFilter = (key, value) => {
     setFilters((prev) => ({
@@ -54,7 +56,17 @@ export function JobProvider({ children }) {
 
   return (
     <JobContext.Provider
-      value={{ jobs, pagination, filters, loading, updateFilter, resetFilters, fetchJobs }}
+      value={{
+        jobs,
+        pagination,
+        filters,
+        loading,
+        isError,
+        refetch,
+        updateFilter,
+        resetFilters,
+        fetchJobs,
+      }}
     >
       {children}
     </JobContext.Provider>
