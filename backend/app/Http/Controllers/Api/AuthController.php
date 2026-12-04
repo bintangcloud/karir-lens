@@ -50,7 +50,7 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Registrasi berhasil.',
             'data' => [
-                'user' => $user->load('company'),
+                'user' => $user->load(['company', 'applicantProfile']),
                 'token' => $token,
             ],
         ], 201);
@@ -78,7 +78,7 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Login berhasil.',
             'data' => [
-                'user' => $user->load('company'),
+                'user' => $user->load(['company', 'applicantProfile']),
                 'token' => $token,
             ],
         ]);
@@ -88,7 +88,7 @@ class AuthController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => $request->user()->load('company'),
+            'data' => $request->user()->load(['company', 'applicantProfile']),
         ]);
     }
 
