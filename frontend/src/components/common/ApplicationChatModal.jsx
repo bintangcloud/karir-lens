@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Send, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import apiClient from '@/services/apiClient'
@@ -6,48 +7,50 @@ import { useAuth } from '@/context/AuthContext'
 
 export default function ApplicationChatModal({ application, onClose }) {
   const { user } = useAuth()
-  const [messages, setMessages] = useState([])
+  const queryClient = useQueryClient()
   const [text, setText] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [sending, setSending] = useState(false)
   const bottomRef = useRef(null)
 
-  const fetchMessages = async () => {
-    try {
+  const { data: messages = [], isLoading } = useQuery({
+    queryKey: ['application-messages', application.id],
+    queryFn: async () => {
       const res = await apiClient.get(`/applications/${application.id}/messages`)
-      setMessages(res.data?.data ?? [])
-    } catch {
-      // silent during background poll
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchMessages()
-    const timer = setInterval(fetchMessages, 4000)
-    return () => clearInterval(timer)
-  }, [application.id])
+      // Setelah membuka pesan, backend menandai pesan masuk sudah dibaca -> refresh badge unread
+      queryClient.invalidateQueries({ queryKey: ['unread-messages'] })
+      queryClient.invalidateQueries({ queryKey: ['my-applications'] })
+      queryClient.invalidateQueries({ queryKey: ['job-applicants'] })
+      return res.data?.data ?? []
+    },
+    refetchInterval: 4000,
+  })
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages.length])
 
-  const handleSend = async (e) => {
-    e.preventDefault()
-    if (!text.trim()) return
-    setSending(true)
-    try {
+  const sendMutation = useMutation({
+    mutationFn: async (messageText) => {
       const res = await apiClient.post(`/applications/${application.id}/messages`, {
-        message: text.trim(),
+        message: messageText,
       })
-      setMessages((prev) => [...prev, res.data.data])
+      return res.data?.data
+    },
+    onSuccess: (newMsg) => {
+      queryClient.setQueryData(['application-messages', application.id], (old = []) => [
+        ...old,
+        newMsg,
+      ])
       setText('')
-    } catch (err) {
+    },
+    onError: (err) => {
       toast.error(err.response?.data?.message || 'Gagal mengirim pesan.')
-    } finally {
-      setSending(false)
-    }
+    },
+  })
+
+  const handleSend = (e) => {
+    e.preventDefault()
+    if (!text.trim() || sendMutation.isPending) return
+    sendMutation.mutate(text.trim())
   }
 
   return (
@@ -70,7 +73,7 @@ export default function ApplicationChatModal({ application, onClose }) {
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto bg-off-white px-5 py-4">
-          {loading ? (
+          {isLoading ? (
             <p className="py-10 text-center text-xs text-slate-400">Memuat percakapan...</p>
           ) : messages.length === 0 ? (
             <p className="py-10 text-center text-xs text-slate-500">
@@ -110,7 +113,7 @@ export default function ApplicationChatModal({ application, onClose }) {
           />
           <button
             type="submit"
-            disabled={sending || !text.trim()}
+            disabled={sendMutation.isPending || !text.trim()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-teal-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-800/80 disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" /> Kirim

@@ -13,6 +13,7 @@ import RegisterPage from '@/pages/auth/RegisterPage'
 import CvCheckerPage from '@/pages/applicant/CvCheckerPage'
 import MyApplicationsPage from '@/pages/applicant/MyApplicationsPage'
 import SavedJobsPage from '@/pages/applicant/SavedJobsPage'
+import ApplicantProfilePage from '@/pages/applicant/ApplicantProfilePage'
 
 import DashboardLayout from '@/pages/company/DashboardLayout'
 import DashboardOverview from '@/pages/company/DashboardOverview'
@@ -52,6 +53,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['applicant']}>
                 <SavedJobsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute allowedRoles={['applicant']}>
+                <ApplicantProfilePage />
               </ProtectedRoute>
             }
           />
