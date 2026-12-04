@@ -1,29 +1,30 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import apiClient from '@/services/apiClient'
+import { useAuth } from '@/context/AuthContext'
 
 const ApplicationContext = createContext(null)
 
 export function ApplicationProvider({ children }) {
-  const [applications, setApplications] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  const { isAuthenticated, isApplicant } = useAuth()
+  const queryClient = useQueryClient()
+
+  const { data: applications = [], isLoading: loading } = useQuery({
+    queryKey: ['my-applications'],
+    queryFn: async () => {
+      const res = await apiClient.get('/my-applications')
+      return res.data?.data ?? []
+    },
+    enabled: Boolean(isAuthenticated && isApplicant),
+  })
 
   const fetchMyApplications = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await apiClient.get('/my-applications')
-      setApplications(res.data?.data ?? [])
-    } catch {
-      setApplications([])
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+    await queryClient.invalidateQueries({ queryKey: ['my-applications'] })
+  }, [queryClient])
 
-  const applyToJob = async (jobId, { cvFile, coverLetter }) => {
-    setSubmitting(true)
-    try {
+  const applyMutation = useMutation({
+    mutationFn: async ({ jobId, cvFile, coverLetter }) => {
       const formData = new FormData()
       formData.append('cv', cvFile)
       if (coverLetter) formData.append('cover_letter', coverLetter)
@@ -31,34 +32,19 @@ export function ApplicationProvider({ children }) {
       const res = await apiClient.post(`/jobs/${jobId}/apply`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      toast.success('Lamaran terkirim dan CV selesai dipindai!')
-      await fetchMyApplications()
       return res.data?.data
-    } catch (err) {
+    },
+    onSuccess: () => {
+      toast.success('Lamaran terkirim dan CV selesai dipindai!')
+      queryClient.invalidateQueries({ queryKey: ['my-applications'] })
+    },
+    onError: (err) => {
       toast.error(err.response?.data?.message || 'Gagal mengirim lamaran.')
-      throw err
-    } finally {
-      setSubmitting(false)
-    }
-  }
+    },
+  })
 
-  const reanalyzeCv = async (applicationId) => {
-    const toastId = toast.loading('Memindai ulang kecocokan CV...')
-    try {
-      const res = await apiClient.post(`/applications/${applicationId}/ai-analyze`)
-      const updated = res.data?.data
-      setApplications((prev) => prev.map((a) => (a.id === applicationId ? updated : a)))
-      toast.success('Hasil analisis CV diperbarui!', { id: toastId })
-      return updated
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Gagal menganalisis CV.', { id: toastId })
-      throw err
-    }
-  }
-
-  const previewCheckCv = async ({ cvFile, jobId, targetRole }) => {
-    setSubmitting(true)
-    try {
+  const previewMutation = useMutation({
+    mutationFn: async ({ cvFile, jobId, targetRole }) => {
       const formData = new FormData()
       formData.append('cv', cvFile)
       if (jobId) formData.append('job_id', jobId)
@@ -67,13 +53,35 @@ export function ApplicationProvider({ children }) {
       const res = await apiClient.post('/ai/check-cv', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      toast.success('Pemindaian CV selesai!')
       return res.data?.data
-    } catch (err) {
+    },
+    onSuccess: () => {
+      toast.success('Pemindaian CV selesai!')
+    },
+    onError: (err) => {
       toast.error(err.response?.data?.message || 'Gagal memindai CV.')
+    },
+  })
+
+  const applyToJob = (jobId, { cvFile, coverLetter }) =>
+    applyMutation.mutateAsync({ jobId, cvFile, coverLetter })
+
+  const previewCheckCv = ({ cvFile, jobId, targetRole }) =>
+    previewMutation.mutateAsync({ cvFile, jobId, targetRole })
+
+  const reanalyzeCv = async (applicationId) => {
+    const toastId = toast.loading('Memindai ulang kecocokan CV...')
+    try {
+      const res = await apiClient.post(`/applications/${applicationId}/ai-analyze`)
+      const updated = res.data?.data
+      queryClient.setQueryData(['my-applications'], (prev = []) =>
+        prev.map((a) => (a.id === applicationId ? { ...a, ...updated } : a))
+      )
+      toast.success('Hasil analisis CV diperbarui!', { id: toastId })
+      return updated
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal menganalisis CV.', { id: toastId })
       throw err
-    } finally {
-      setSubmitting(false)
     }
   }
 
@@ -82,7 +90,7 @@ export function ApplicationProvider({ children }) {
       value={{
         applications,
         loading,
-        submitting,
+        submitting: applyMutation.isPending || previewMutation.isPending,
         fetchMyApplications,
         applyToJob,
         reanalyzeCv,

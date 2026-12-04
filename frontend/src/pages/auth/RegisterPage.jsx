@@ -14,9 +14,15 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [errors, setErrors] = useState({})
+
+  const clearError = (field) => {
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }))
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setErrors({})
     setSubmitting(true)
     try {
       const user = await register({
@@ -28,11 +34,21 @@ export default function RegisterPage() {
       })
       navigate(user.role === 'company' ? '/dashboard' : '/jobs')
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Pendaftaran gagal. Periksa kembali data Anda.')
+      if (err.response?.status === 422) {
+        setErrors(err.response.data.errors || {})
+        toast.error('Periksa kembali data pendaftaran Anda.')
+      } else {
+        toast.error(err.response?.data?.message || 'Pendaftaran gagal. Periksa kembali data Anda.')
+      }
     } finally {
       setSubmitting(false)
     }
   }
+
+  const inputClass = (field) =>
+    `w-full rounded-lg border bg-white px-4 py-2.5 text-sm focus:outline-none ${
+      errors[field] ? 'border-rose-500' : 'border-slate-200 focus:border-teal-800'
+    }`
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-off-white lg:grid-cols-12">
@@ -73,17 +89,20 @@ export default function RegisterPage() {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">Nama Lengkap</label>
               <input
                 type="text"
-                required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value)
+                  clearError('name')
+                }}
                 placeholder="Nama lengkap Anda"
-                className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-teal-800 focus:outline-none"
+                className={inputClass('name')}
               />
+              {errors.name && <p className="mt-1 text-xs text-rose-600">{errors.name[0]}</p>}
             </div>
 
             {role === 'company' && (
@@ -91,12 +110,17 @@ export default function RegisterPage() {
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Nama Perusahaan</label>
                 <input
                   type="text"
-                  required
                   value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
+                  onChange={(e) => {
+                    setCompanyName(e.target.value)
+                    clearError('company_name')
+                  }}
                   placeholder="Contoh: Studio Raka Digital"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-teal-800 focus:outline-none"
+                  className={inputClass('company_name')}
                 />
+                {errors.company_name && (
+                  <p className="mt-1 text-xs text-rose-600">{errors.company_name[0]}</p>
+                )}
               </div>
             )}
 
@@ -104,25 +128,30 @@ export default function RegisterPage() {
               <label className="mb-1 block text-xs font-semibold text-slate-700">Email</label>
               <input
                 type="email"
-                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  clearError('email')
+                }}
                 placeholder="nama@email.com"
-                className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-teal-800 focus:outline-none"
+                className={inputClass('email')}
               />
+              {errors.email && <p className="mt-1 text-xs text-rose-600">{errors.email[0]}</p>}
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">Kata Sandi (min. 6 karakter)</label>
               <input
                 type="password"
-                required
-                minLength={6}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  clearError('password')
+                }}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-teal-800 focus:outline-none"
+                className={inputClass('password')}
               />
+              {errors.password && <p className="mt-1 text-xs text-rose-600">{errors.password[0]}</p>}
             </div>
 
             <button

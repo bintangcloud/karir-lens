@@ -29,7 +29,10 @@ export default function MyApplicationsPage() {
             Pantau status lamaran, hasil kecocokan CV, dan pesan langsung dari tim rekrutmen.
           </p>
         </div>
-        <Link to="/cv-checker" className="rounded-lg border-2 border-teal-800 px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-teal-700 hover:text-white">
+        <Link
+          to="/cv-checker"
+          className="rounded-lg border-2 border-teal-800 px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-teal-700 hover:text-white"
+        >
           Cek CV Lainnya
         </Link>
       </div>
@@ -48,50 +51,74 @@ export default function MyApplicationsPage() {
         />
       ) : (
         <div className="space-y-5">
-          {applications.map((app) => (
-            <div key={app.id} className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-teal-800">{app.job?.company?.name}</p>
-                  <Link to={`/jobs/${app.job?.slug}`} className="mt-0.5 block text-lg font-bold text-slate-800 hover:text-teal-800">
-                    {app.job?.title}
-                  </Link>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Dikirim pada {new Date(app.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={app.status} />
-                  {app.cv_path && (
-                    <a
-                      href={getStorageUrl(app.cv_path)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+          {applications.map((app) => {
+            const unread = app.unread_messages_count ?? 0
+            return (
+              <div key={app.id} className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-teal-800">{app.job?.company?.name}</p>
+                    <Link
+                      to={`/jobs/${app.job?.slug}`}
+                      className="mt-0.5 block text-lg font-bold text-slate-800 hover:text-teal-800"
                     >
-                      Lihat CV <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setChatApp(app)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-800 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-teal-800/80"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5" /> Chat HR
-                  </button>
+                      {app.job?.title}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      Dikirim pada{' '}
+                      {new Date(app.created_at).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status={app.status} />
+                    {app.cv_path && (
+                      <a
+                        href={getStorageUrl(app.cv_path)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        Lihat CV <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setChatApp(app)}
+                      className="relative inline-flex items-center gap-1.5 rounded-lg bg-teal-800 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-teal-800/80"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" /> Chat HR
+                      {unread > 0 && (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
+                          {unread}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <AiResultCard application={app} onReanalyze={reanalyzeCv} showFeedback />
                 </div>
               </div>
-
-              <div className="mt-4">
-                <AiResultCard application={app} onReanalyze={reanalyzeCv} showFeedback />
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
-      {chatApp && <ApplicationChatModal application={chatApp} onClose={() => setChatApp(null)} />}
+      {chatApp && (
+        <ApplicationChatModal
+          application={chatApp}
+          onClose={() => {
+            setChatApp(null)
+            fetchMyApplications()
+          }}
+        />
+      )}
     </div>
   )
 }
