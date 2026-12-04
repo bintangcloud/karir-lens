@@ -7,7 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ApplicationMessage extends Model
 {
-    protected $fillable = ['application_id', 'sender_id', 'message'];
+    protected $fillable = ['application_id', 'sender_id', 'message', 'read_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'read_at' => 'datetime',
+        ];
+    }
 
     public function application(): BelongsTo
     {

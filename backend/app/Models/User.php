@@ -31,6 +31,11 @@ class User extends Authenticatable
         return $this->hasOne(Company::class);
     }
 
+    public function applicantProfile(): HasOne
+    {
+        return $this->hasOne(ApplicantProfile::class);
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);

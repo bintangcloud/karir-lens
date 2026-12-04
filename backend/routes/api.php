@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AdminCategoryController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AiController;
+use App\Http\Controllers\Api\ApplicantProfileController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CompanyJobController;
@@ -32,13 +33,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Analisis per lamaran + Chat (dijaga ApplicationPolicy: Pelamar pemilik & HR pemilik lowongan)
+    // Notifikasi jumlah chat belum dibaca (Pelamar & HR)
+    Route::get('/messages/unread-count', [MessageController::class, 'unreadCount']);
+
+    // Analisis per lamaran + Chat (dijaga ApplicationPolicy)
     Route::post('/applications/{application}/ai-analyze', [AiController::class, 'analyze']);
     Route::get('/applications/{application}/messages', [MessageController::class, 'index']);
     Route::post('/applications/{application}/messages', [MessageController::class, 'store']);
 
     // Khusus Pelamar (Applicant)
     Route::middleware('role:applicant')->group(function () {
+        Route::get('/applicant/profile', [ApplicantProfileController::class, 'show']);
+        Route::post('/applicant/profile', [ApplicantProfileController::class, 'update']);
         Route::post('/ai/check-cv', [AiController::class, 'preview']);
         Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store']);
         Route::get('/my-applications', [ApplicationController::class, 'myApplications']);

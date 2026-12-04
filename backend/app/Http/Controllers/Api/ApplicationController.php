@@ -48,7 +48,6 @@ class ApplicationController extends Controller
             'status' => 'pending',
         ]);
 
-        // Otomatis jalankan analisis CV (jika API key belum diisi / gagal, lamaran tetap tersimpan)
         try {
             $application = $aiService->analyze($application);
         } catch (Throwable) {
@@ -64,8 +63,15 @@ class ApplicationController extends Controller
 
     public function myApplications(Request $request): JsonResponse
     {
+        $userId = $request->user()->id;
+
         $applications = $request->user()->applications()
             ->with(['job.company', 'job.category'])
+            ->withCount([
+                'messages as unread_messages_count' => fn ($q) => $q
+                    ->whereNull('read_at')
+                    ->where('sender_id', '!=', $userId),
+            ])
             ->latest()
             ->get();
 
@@ -75,12 +81,18 @@ class ApplicationController extends Controller
         ]);
     }
 
-    public function companyJobApplications(JobVacancy $job): JsonResponse
+    public function companyJobApplications(Request $request, JobVacancy $job): JsonResponse
     {
         Gate::authorize('viewApplicants', $job);
+        $userId = $request->user()->id;
 
         $applications = $job->applications()
-            ->with(['user', 'job.company'])
+            ->with(['user.applicantProfile', 'job.company'])
+            ->withCount([
+                'messages as unread_messages_count' => fn ($q) => $q
+                    ->whereNull('read_at')
+                    ->where('sender_id', '!=', $userId),
+            ])
             ->orderByDesc('ai_score')
             ->latest()
             ->get();
@@ -107,7 +119,7 @@ class ApplicationController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Status lamaran diperbarui.',
-            'data' => $application->fresh(['user', 'job.company']),
+            'data' => $application->fresh(['user.applicantProfile', 'job.company']),
         ]);
     }
 }
