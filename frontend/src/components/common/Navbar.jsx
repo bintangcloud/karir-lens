@@ -1,12 +1,27 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { Building2, LogOut, Menu, ShieldCheck, User, X } from 'lucide-react'
+import apiClient, { getStorageUrl } from '@/services/apiClient'
 import { useAuth } from '@/context/AuthContext'
 
 export default function Navbar() {
   const { user, isAuthenticated, isCompany, isApplicant, isAdmin, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
+
+  const { data: unreadData } = useQuery({
+    queryKey: ['unread-messages', user?.id],
+    queryFn: async () => {
+      const res = await apiClient.get('/messages/unread-count')
+      return res.data?.data ?? { total_unread: 0, by_application: {} }
+    },
+    enabled: Boolean(isAuthenticated && (isApplicant || isCompany)),
+    refetchInterval: 8000,
+  })
+
+  const totalUnread = unreadData?.total_unread ?? 0
+  const avatarUrl = getStorageUrl(user?.avatar)
 
   const handleLogout = async () => {
     await logout()
@@ -42,16 +57,33 @@ export default function Navbar() {
           {isApplicant && (
             <>
               <NavLink to="/my-applications" className={linkClass}>
-                Lamaran Saya
+                <span className="inline-flex items-center gap-1.5">
+                  Lamaran Saya
+                  {totalUnread > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">
+                      {totalUnread > 99 ? '99+' : totalUnread}
+                    </span>
+                  )}
+                </span>
               </NavLink>
               <NavLink to="/saved-jobs" className={linkClass}>
                 Tersimpan
+              </NavLink>
+              <NavLink to="/profile" className={linkClass}>
+                Profil
               </NavLink>
             </>
           )}
           {isCompany && (
             <NavLink to="/dashboard" className={linkClass}>
-              Dashboard HR
+              <span className="inline-flex items-center gap-1.5">
+                Dashboard HR
+                {totalUnread > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">
+                    {totalUnread > 99 ? '99+' : totalUnread}
+                  </span>
+                )}
+              </span>
             </NavLink>
           )}
           {isAdmin && (
@@ -64,8 +96,13 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 lg:flex">
           {isAuthenticated ? (
             <>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
-                {isAdmin ? (
+              <Link
+                to={isApplicant ? '/profile' : isCompany ? '/dashboard/profile' : '/admin'}
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-teal-100/60"
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={user?.name} className="h-5 w-5 rounded-full object-cover" />
+                ) : isAdmin ? (
                   <ShieldCheck className="h-3.5 w-3.5 text-teal-800" />
                 ) : isCompany ? (
                   <Building2 className="h-3.5 w-3.5 text-teal-800" />
@@ -73,7 +110,7 @@ export default function Navbar() {
                   <User className="h-3.5 w-3.5 text-teal-800" />
                 )}
                 {user?.name}
-              </span>
+              </Link>
               <button
                 onClick={handleLogout}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
@@ -118,12 +155,23 @@ export default function Navbar() {
             )}
             {isApplicant && (
               <>
-                <Link to="/my-applications" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Lamaran Saya</Link>
+                <Link to="/my-applications" onClick={() => setOpen(false)} className="inline-flex items-center gap-2 text-sm font-medium text-slate-800">
+                  Lamaran Saya
+                  {totalUnread > 0 && (
+                    <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{totalUnread}</span>
+                  )}
+                </Link>
                 <Link to="/saved-jobs" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Tersimpan</Link>
+                <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-800">Profil Saya</Link>
               </>
             )}
             {isCompany && (
-              <Link to="/dashboard" onClick={() => setOpen(false)} className="text-sm font-medium text-teal-800">Dashboard HR</Link>
+              <Link to="/dashboard" onClick={() => setOpen(false)} className="inline-flex items-center gap-2 text-sm font-medium text-teal-800">
+                Dashboard HR
+                {totalUnread > 0 && (
+                  <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{totalUnread}</span>
+                )}
+              </Link>
             )}
             {isAdmin && (
               <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-medium text-teal-800">Panel Admin</Link>
