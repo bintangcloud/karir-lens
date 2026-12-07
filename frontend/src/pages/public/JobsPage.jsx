@@ -1,13 +1,25 @@
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { RefreshCw } from 'lucide-react'
 import SeoHead from '@/components/common/SeoHead'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import EmptyState from '@/components/common/EmptyState'
+import Pagination from '@/components/common/Pagination'
 import JobFilterBar from '@/components/jobs/JobFilterBar'
 import JobCard from '@/components/jobs/JobCard'
 import { useJobs } from '@/context/JobContext'
 
 export default function JobsPage() {
   const { jobs, pagination, loading, isError, refetch, updateFilter, resetFilters } = useJobs()
+  const [searchParams] = useSearchParams()
+
+  useEffect(() => {
+    const qSearch = searchParams.get('search')
+    const qCategory = searchParams.get('category')
+    if (qSearch !== null) updateFilter('search', qSearch)
+    if (qCategory !== null) updateFilter('category', qCategory)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
 
   return (
     <div className="mx-auto max-w-[85rem] px-4 pt-28 pb-16 sm:px-6 lg:px-8">
@@ -63,27 +75,14 @@ export default function JobsPage() {
               ))}
             </div>
 
-            {pagination.last_page > 1 && (
-              <div className="mt-10 flex items-center justify-center gap-3">
-                <button
-                  disabled={pagination.current_page <= 1}
-                  onClick={() => updateFilter('page', pagination.current_page - 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" /> Sebelumnya
-                </button>
-                <span className="text-xs font-medium text-slate-500">
-                  Halaman {pagination.current_page} dari {pagination.last_page}
-                </span>
-                <button
-                  disabled={pagination.current_page >= pagination.last_page}
-                  onClick={() => updateFilter('page', pagination.current_page + 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 disabled:opacity-40"
-                >
-                  Berikutnya <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
+            <Pagination
+              currentPage={pagination.current_page}
+              lastPage={pagination.last_page}
+              onPageChange={(page) => {
+                updateFilter('page', page)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+            />
           </>
         )}
       </div>
