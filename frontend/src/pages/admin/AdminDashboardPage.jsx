@@ -21,6 +21,12 @@ import apiClient from '@/services/apiClient'
 import SeoHead from '@/components/common/SeoHead'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import StatusBadge from '@/components/common/StatusBadge'
+import Pagination from '@/components/common/Pagination'
+
+const CATS_PER_PAGE = 9
+const USERS_PER_PAGE = 8
+const COMPANIES_PER_PAGE = 6
+const JOBS_PER_PAGE = 6
 
 const ROLE_LABELS = {
   admin: 'Admin',
@@ -48,6 +54,12 @@ export default function AdminDashboardPage() {
   const [jobSearch, setJobSearch] = useState('')
   const [jobStatusFilter, setJobStatusFilter] = useState('')
   const [jobCategoryFilter, setJobCategoryFilter] = useState('')
+
+  // Pagination states
+  const [catPage, setCatPage] = useState(1)
+  const [userPage, setUserPage] = useState(1)
+  const [companyPage, setCompanyPage] = useState(1)
+  const [jobPage, setJobPage] = useState(1)
 
   const { data: overview, isLoading: loadingOverview } = useQuery({
     queryKey: ['admin-overview'],
@@ -189,6 +201,34 @@ export default function AdminDashboardPage() {
     const matchCategory = !jobCategoryFilter || String(j.category_id) === String(jobCategoryFilter)
     return matchQuery && matchStatus && matchCategory
   })
+
+  const catLastPage = Math.max(1, Math.ceil(filteredCategories.length / CATS_PER_PAGE))
+  const safeCatPage = Math.min(catPage, catLastPage)
+  const paginatedCategories = filteredCategories.slice(
+    (safeCatPage - 1) * CATS_PER_PAGE,
+    safeCatPage * CATS_PER_PAGE
+  )
+
+  const userLastPage = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE))
+  const safeUserPage = Math.min(userPage, userLastPage)
+  const paginatedUsers = filteredUsers.slice(
+    (safeUserPage - 1) * USERS_PER_PAGE,
+    safeUserPage * USERS_PER_PAGE
+  )
+
+  const companyLastPage = Math.max(1, Math.ceil(filteredCompanies.length / COMPANIES_PER_PAGE))
+  const safeCompanyPage = Math.min(companyPage, companyLastPage)
+  const paginatedCompanies = filteredCompanies.slice(
+    (safeCompanyPage - 1) * COMPANIES_PER_PAGE,
+    safeCompanyPage * COMPANIES_PER_PAGE
+  )
+
+  const jobLastPage = Math.max(1, Math.ceil(filteredJobs.length / JOBS_PER_PAGE))
+  const safeJobPage = Math.min(jobPage, jobLastPage)
+  const paginatedJobs = filteredJobs.slice(
+    (safeJobPage - 1) * JOBS_PER_PAGE,
+    safeJobPage * JOBS_PER_PAGE
+  )
 
   const isLoading =
     loadingOverview || loadingCategories || loadingUsers || loadingCompanies || loadingJobs
@@ -357,7 +397,10 @@ export default function AdminDashboardPage() {
               <input
                 type="text"
                 value={categorySearch}
-                onChange={(e) => setCategorySearch(e.target.value)}
+                onChange={(e) => {
+                  setCategorySearch(e.target.value)
+                  setCatPage(1)
+                }}
                 placeholder="Cari kategori pekerjaan..."
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-10 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
               />
@@ -372,8 +415,9 @@ export default function AdminDashboardPage() {
               Kategori &ldquo;{categorySearch}&rdquo; tidak ditemukan.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredCategories.map((cat) => (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {paginatedCategories.map((cat) => (
                 <div
                   key={cat.id}
                   className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
@@ -434,7 +478,13 @@ export default function AdminDashboardPage() {
                   )}
                 </div>
               ))}
-            </div>
+              </div>
+              <Pagination
+                currentPage={safeCatPage}
+                lastPage={catLastPage}
+                onPageChange={(nextPage) => setCatPage(nextPage)}
+              />
+            </>
           )}
         </div>
       )}
@@ -448,14 +498,20 @@ export default function AdminDashboardPage() {
               <input
                 type="text"
                 value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
+                onChange={(e) => {
+                  setUserSearch(e.target.value)
+                  setUserPage(1)
+                }}
                 placeholder="Cari nama, email, atau nama perusahaan..."
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-10 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
               />
             </div>
             <select
               value={userRoleFilter}
-              onChange={(e) => setUserRoleFilter(e.target.value)}
+              onChange={(e) => {
+                setUserRoleFilter(e.target.value)
+                setUserPage(1)
+              }}
               className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
             >
               <option value="">Semua Role</option>
@@ -500,7 +556,7 @@ export default function AdminDashboardPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredUsers.map((u) => (
+                  paginatedUsers.map((u) => (
                     <tr key={u.id} className="hover:bg-teal-100/20">
                       <td className="px-5 py-3.5 font-semibold text-slate-800">{u.name}</td>
                       <td className="px-5 py-3.5 text-slate-600">{u.email}</td>
@@ -529,6 +585,14 @@ export default function AdminDashboardPage() {
               </tbody>
             </table>
           </div>
+
+          {filteredUsers.length > 0 && (
+            <Pagination
+              currentPage={safeUserPage}
+              lastPage={userLastPage}
+              onPageChange={(nextPage) => setUserPage(nextPage)}
+            />
+          )}
         </div>
       )}
 
@@ -545,7 +609,10 @@ export default function AdminDashboardPage() {
                 <input
                   type="text"
                   value={companySearch}
-                  onChange={(e) => setCompanySearch(e.target.value)}
+                  onChange={(e) => {
+                    setCompanySearch(e.target.value)
+                    setCompanyPage(1)
+                  }}
                   placeholder="Cari nama, industri, atau kota..."
                   className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3 pl-10 text-sm focus:border-teal-800 focus:outline-none"
                 />
@@ -557,8 +624,9 @@ export default function AdminDashboardPage() {
                 Tidak ada perusahaan yang cocok.
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filteredCompanies.map((c) => (
+              <>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {paginatedCompanies.map((c) => (
                   <div key={c.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <p className="text-base font-bold text-slate-800">{c.name}</p>
                     <p className="text-xs text-slate-500">
@@ -577,7 +645,13 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+                <Pagination
+                  currentPage={safeCompanyPage}
+                  lastPage={companyLastPage}
+                  onPageChange={(nextPage) => setCompanyPage(nextPage)}
+                />
+              </>
             )}
           </div>
 
@@ -592,7 +666,10 @@ export default function AdminDashboardPage() {
                 <input
                   type="text"
                   value={jobSearch}
-                  onChange={(e) => setJobSearch(e.target.value)}
+                  onChange={(e) => {
+                    setJobSearch(e.target.value)
+                    setJobPage(1)
+                  }}
                   placeholder="Cari judul lowongan, perusahaan, atau lokasi..."
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-10 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
                 />
@@ -600,7 +677,10 @@ export default function AdminDashboardPage() {
 
               <select
                 value={jobCategoryFilter}
-                onChange={(e) => setJobCategoryFilter(e.target.value)}
+                onChange={(e) => {
+                  setJobCategoryFilter(e.target.value)
+                  setJobPage(1)
+                }}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
               >
                 <option value="">Semua Kategori</option>
@@ -613,7 +693,10 @@ export default function AdminDashboardPage() {
 
               <select
                 value={jobStatusFilter}
-                onChange={(e) => setJobStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setJobStatusFilter(e.target.value)
+                  setJobPage(1)
+                }}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-teal-800 focus:bg-white focus:outline-none"
               >
                 <option value="">Semua Status</option>
@@ -628,6 +711,7 @@ export default function AdminDashboardPage() {
                     setJobSearch('')
                     setJobCategoryFilter('')
                     setJobStatusFilter('')
+                    setJobPage(1)
                   }}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
                 >
@@ -641,8 +725,9 @@ export default function AdminDashboardPage() {
                 Tidak ada lowongan yang sesuai dengan filter.
               </p>
             ) : (
-              <div className="space-y-2.5">
-                {filteredJobs.map((j) => (
+              <>
+                <div className="space-y-2.5">
+                  {paginatedJobs.map((j) => (
                   <div
                     key={j.id}
                     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xs"
@@ -672,7 +757,13 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
                 ))}
-              </div>
+                </div>
+                <Pagination
+                  currentPage={safeJobPage}
+                  lastPage={jobLastPage}
+                  onPageChange={(nextPage) => setJobPage(nextPage)}
+                />
+              </>
             )}
           </div>
         </div>

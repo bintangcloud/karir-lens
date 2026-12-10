@@ -6,13 +6,21 @@ import SeoHead from '@/components/common/SeoHead'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import EmptyState from '@/components/common/EmptyState'
 import StatusBadge from '@/components/common/StatusBadge'
+import Pagination from '@/components/common/Pagination'
 import ApplicationChatModal from '@/components/common/ApplicationChatModal'
 import AiResultCard from '@/components/ai/AiResultCard'
 import { useApplications } from '@/context/ApplicationContext'
 
+const PER_PAGE = 5
+
 export default function MyApplicationsPage() {
   const { applications, loading, fetchMyApplications, reanalyzeCv } = useApplications()
   const [chatApp, setChatApp] = useState(null)
+  const [page, setPage] = useState(1)
+
+  const lastPage = Math.max(1, Math.ceil(applications.length / PER_PAGE))
+  const safePage = Math.min(page, lastPage)
+  const paginatedApps = applications.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE)
 
   useEffect(() => {
     fetchMyApplications()
@@ -50,8 +58,9 @@ export default function MyApplicationsPage() {
           }
         />
       ) : (
-        <div className="space-y-5">
-          {applications.map((app) => {
+        <>
+          <div className="space-y-5">
+            {paginatedApps.map((app) => {
             const unread = app.unread_messages_count ?? 0
             return (
               <div key={app.id} className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
@@ -107,7 +116,16 @@ export default function MyApplicationsPage() {
               </div>
             )
           })}
-        </div>
+          </div>
+          <Pagination
+            currentPage={safePage}
+            lastPage={lastPage}
+            onPageChange={(nextPage) => {
+              setPage(nextPage)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
+        </>
       )}
 
       {chatApp && (

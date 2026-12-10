@@ -6,8 +6,11 @@ import SeoHead from '@/components/common/SeoHead'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import EmptyState from '@/components/common/EmptyState'
 import StatusBadge from '@/components/common/StatusBadge'
+import Pagination from '@/components/common/Pagination'
 import JobFormModal from '@/pages/company/JobFormModal'
 import { useCompany } from '@/context/CompanyContext'
+
+const PER_PAGE = 6
 
 export default function ManageJobsPage() {
   const {
@@ -21,6 +24,11 @@ export default function ManageJobsPage() {
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingJob, setEditingJob] = useState(null)
+  const [page, setPage] = useState(1)
+
+  const lastPage = Math.max(1, Math.ceil(companyJobs.length / PER_PAGE))
+  const safePage = Math.min(page, lastPage)
+  const paginatedJobs = companyJobs.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE)
 
   useEffect(() => {
     fetchCompanyJobs()
@@ -71,8 +79,9 @@ export default function ManageJobsPage() {
           description="Publikasikan posisi pertama perusahaan Anda untuk mulai menerima pelamar."
         />
       ) : (
-        <div className="space-y-3">
-          {companyJobs.map((job) => (
+        <>
+          <div className="space-y-3">
+            {paginatedJobs.map((job) => (
             <div
               key={job.id}
               className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
@@ -123,7 +132,16 @@ export default function ManageJobsPage() {
               </div>
             </div>
           ))}
-        </div>
+          </div>
+          <Pagination
+            currentPage={safePage}
+            lastPage={lastPage}
+            onPageChange={(nextPage) => {
+              setPage(nextPage)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
+        </>
       )}
 
       {modalOpen && (
