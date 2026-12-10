@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Check, ChevronDown, FileCheck2, FileUp, Loader2, Search, Sparkles, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Check, ChevronDown, FileCheck2, FileUp, Loader2, RotateCcw, Search, Sparkles, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import apiClient from '@/services/apiClient'
 import SeoHead from '@/components/common/SeoHead'
@@ -11,18 +11,33 @@ import { useAuth } from '@/context/AuthContext'
 import { useJobs } from '@/context/JobContext'
 import { useApplications } from '@/context/ApplicationContext'
 
+const getStorageKey = (userId) => (userId ? `karirlens_cv_check_${userId}` : null)
+
+const readSavedCheck = (userId) => {
+  const key = getStorageKey(userId)
+  if (!key) return null
+  try {
+    const raw = sessionStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
 export default function CvCheckerPage() {
-  const navigate = useNavigate()
-  const { isAuthenticated, isApplicant, isCompany, isAdmin } = useAuth()
-  const { jobs: contextJobs, updateFilter, resetFilters } = useJobs()
+  const { user, isAuthenticated, isApplicant, isCompany, isAdmin } = useAuth()
+  const { jobs: contextJobs } = useJobs()
   const { previewCheckCv, submitting } = useApplications()
   const [searchParams] = useSearchParams()
 
+  const initialSaved = readSavedCheck(user?.id)
+
   const [cvFile, setCvFile] = useState(null)
-  const [jobId, setJobId] = useState(searchParams.get('job_id') || '')
+  const [lastFileName, setLastFileName] = useState(initialSaved?.fileName || '')
+  const [jobId, setJobId] = useState(searchParams.get('job_id') || initialSaved?.jobId || '')
   const [selectedJob, setSelectedJob] = useState(null)
-  const [targetRole, setTargetRole] = useState('')
-  const [result, setResult] = useState(null)
+  const [targetRole, setTargetRole] = useState(initialSaved?.targetRole || '')
+  const [result, setResult] = useState(initialSaved?.result || null)
 
   const [jobSearch, setJobSearch] = useState('')
   const [jobOptions, setJobOptions] = useState([])
@@ -135,23 +150,35 @@ export default function CvCheckerPage() {
     try {
       const data = await previewCheckCv({ cvFile, jobId: jobId || null, targetRole })
       setResult(data)
+      setLastFileName(cvFile.name)
+      const key = getStorageKey(user?.id)
+      if (key) {
+        try {
+          sessionStorage.setItem(
+            key,
+            JSON.stringify({
+              result: data,
+              jobId: jobId || '',
+              targetRole,
+              fileName: cvFile.name,
+            })
+          )
+        } catch {
+          // ignore storage quota errors
+        }
+      }
     } catch {
       // handled by toast
     }
   }
 
-  const handleAutoFilter = ({ search = '', category = '' }) => {
-    resetFilters()
-    const params = new URLSearchParams()
-    if (search) {
-      updateFilter('search', search)
-      params.set('search', search)
+  const handleResetResult = () => {
+    setResult(null)
+    setLastFileName('')
+    const key = getStorageKey(user?.id)
+    if (key) {
+      sessionStorage.removeItem(key)
     }
-    if (category) {
-      updateFilter('category', String(category))
-      params.set('category', String(category))
-    }
-    navigate(`/jobs${params.toString() ? `?${params.toString()}` : ''}`)
   }
 
   return (
@@ -374,62 +401,47 @@ export default function CvCheckerPage() {
         {result && (
           <Reveal animation="zoom-in" className="mt-8 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-md">
             <div>
-              <h2 className="mb-4 text-lg font-bold text-slate-800">Hasil Pemindaian CV Anda</h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-800">Hasil Pemindaian CV Anda</h2>
+                  {lastFileName && (
+                    <p className="text-xs text-slate-500">File terakhir dipindai: {lastFileName}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetResult}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset Hasil
+                </button>
+              </div>
               <AiResultCard application={result} showFeedback />
             </div>
 
             <div className="border-t border-dashed border-slate-200 pt-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="inline-flex items-center gap-1.5 text-base font-bold text-slate-800">
-                    <Sparkles className="h-4 w-4 text-teal-800" />
-                    Rekomendasi Lowongan Sesuai CV Anda
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Dipilih otomatis berdasarkan keahlian yang terdeteksi dari CV Anda.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleAutoFilter({
-                      search: result.recommended_filters?.search || '',
-                      category: result.recommended_filters?.category_id || '',
-                    })
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-800 px-4 py-2 text-xs font-medium text-white transition hover:bg-teal-800/80"
-                >
-                  Filter Otomatis di Katalog <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+              <div>
+                <h3 className="inline-flex items-center gap-1.5 text-base font-bold text-slate-800">
+                  <Sparkles className="h-4 w-4 text-teal-800" />
+                  Rekomendasi Lowongan Sesuai CV Anda
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Dipilih otomatis berdasarkan keahlian yang terdeteksi dari CV Anda.
+                </p>
               </div>
-
-              {(result.recommended_keywords || []).length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500">Filter cepat skill:</span>
-                  {result.recommended_keywords.map((kw, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => handleAutoFilter({ search: kw })}
-                      className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900 transition hover:bg-teal-800 hover:text-white"
-                    >
-                      {kw}
-                    </button>
-                  ))}
-                </div>
-              )}
 
               {(result.recommended_jobs || []).length > 0 ? (
                 <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {result.recommended_jobs.map((recJob) => (
-                    <JobCard key={recJob.id} job={recJob} />
+                    <JobCard key={recJob.id} job={recJob} linkState={{ from: '/cv-checker' }} />
                   ))}
                 </div>
               ) : (
                 <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
-                  Belum ada lowongan aktif yang cocok secara langsung. Klik tombol{' '}
-                  <strong>Filter Otomatis di Katalog</strong> untuk menjelajahi peluang lainnya.
+                  Belum ada lowongan aktif yang cocok secara langsung dengan isi CV Anda.{' '}
+                  <Link to="/jobs" className="font-semibold text-teal-800 underline">
+                    Lihat semua lowongan
+                  </Link>
                 </p>
               )}
             </div>

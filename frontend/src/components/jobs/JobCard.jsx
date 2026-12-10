@@ -12,7 +12,7 @@ const formatSalary = (min, max) => {
   return min ? `Mulai ${fmt(min)}` : `Hingga ${fmt(max)}`
 }
 
-export default function JobCard({ job }) {
+export default function JobCard({ job, linkState }) {
   const { isCompany, isAdmin } = useAuth()
   const { isJobSaved, toggleSaveJob } = useSavedJobs()
   const saved = isJobSaved(job.id)
@@ -41,7 +41,7 @@ export default function JobCard({ job }) {
               >
                 {job.company?.name}
               </Link>
-              <Link to={`/jobs/${job.slug}`} className="block">
+              <Link to={`/jobs/${job.slug}`} state={linkState} className="block">
                 <h3 className="mt-0.5 text-base font-semibold text-slate-800 transition group-hover:text-teal-800">
                   {job.title}
                 </h3>
@@ -90,6 +90,7 @@ export default function JobCard({ job }) {
 
         <Link
           to={`/jobs/${job.slug}`}
+          state={linkState}
           className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 transition group-hover:translate-x-0.5"
         >
           Lihat Detail <ArrowRight className="h-3.5 w-3.5" />

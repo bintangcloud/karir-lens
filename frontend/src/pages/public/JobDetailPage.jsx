@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Bookmark, Building2, Calendar, FileCheck2, MapPin, Send, Wallet } from 'lucide-react'
 import toast from 'react-hot-toast'
 import apiClient, { getStorageUrl } from '@/services/apiClient'
@@ -15,6 +15,8 @@ const formatRupiah = (n) => (n ? `Rp${Number(n).toLocaleString('id-ID')}` : null
 export default function JobDetailPage() {
   const { slug } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const fromCvChecker = location.state?.from === '/cv-checker'
   const { user, isAuthenticated, isApplicant, isCompany, isAdmin } = useAuth()
   const { isJobSaved, toggleSaveJob } = useSavedJobs()
 
@@ -75,10 +77,11 @@ export default function JobDetailPage() {
       />
 
       <Link
-        to="/jobs"
+        to={fromCvChecker ? '/cv-checker' : '/jobs'}
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-teal-800"
       >
-        <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Lowongan
+        <ArrowLeft className="h-3.5 w-3.5" />{' '}
+        {fromCvChecker ? 'Kembali ke Hasil Cek CV' : 'Kembali ke Lowongan'}
       </Link>
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
