@@ -63,20 +63,31 @@ class AiCvScreeningService
         ];
 
         $parsed = $this->runGemini($pdfBase64, $context);
+        $matchedSkills = array_values($parsed['ai_matched_skills'] ?? []);
+        $recommendedKeywords = array_values($parsed['recommended_keywords'] ?? []);
+
+        $recommendation = $this->findRecommendedJobs(
+            $matchedSkills,
+            $recommendedKeywords,
+            $job,
+            $targetRole
+        );
 
         return [
             'ai_score' => max(0, min(100, (int) $parsed['ai_score'])),
-            'ai_matched_skills' => array_values($parsed['ai_matched_skills'] ?? []),
+            'ai_matched_skills' => $matchedSkills,
             'ai_missing_skills' => array_values($parsed['ai_missing_skills'] ?? []),
             'ai_summary' => (string) ($parsed['ai_summary'] ?? ''),
             'ai_feedback' => array_values($parsed['ai_feedback'] ?? []),
+            'recommended_keywords' => $recommendation['keywords'],
+            'recommended_filters' => $recommendation['filters'],
+            'recommended_jobs' => $recommendation['jobs'],
         ];
     }
 
     private function runGemini(string $pdfBase64, array $ctx): array
     {
         $apiKey = env('GEMINI_API_KEY');
-        $model = env('GEMINI_MODEL', 'gemini-3.8-flash');
 
         if (! $apiKey) {
             throw new RuntimeException('GEMINI_API_KEY belum diatur di file backend/.env.');
@@ -99,7 +110,8 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
   "ai_matched_skills": array of string (maksimal 6 skill yang cocok),
   "ai_missing_skills": array of string (maksimal 5 skill yang belum terlihat),
   "ai_summary": string (ringkasan objektif 2-3 kalimat),
-  "ai_feedback": array of string (3 saran konkret untuk pelamar)
+  "ai_feedback": array of string (3 saran konkret untuk pelamar),
+  "recommended_keywords": array of string (2-4 kata kunci singkat posisi/skill utama dari CV untuk mencari lowongan, contoh: ["React", "Frontend", "Laravel"])
 }
 PROMPT;
 
@@ -190,5 +202,77 @@ PROMPT;
         }
 
         return $parsed;
+    }
+
+    private function findRecommendedJobs(
+        array $matchedSkills,
+        array $recommendedKeywords,
+        ?JobVacancy $selectedJob,
+        ?string $targetRole
+    ): array {
+        $rawKeywords = array_merge($recommendedKeywords, $matchedSkills);
+        if ($targetRole) {
+            $rawKeywords[] = $targetRole;
+        }
+
+        $keywords = collect($rawKeywords)
+            ->map(fn ($k) => trim((string) $k))
+            ->filter(fn ($k) => mb_strlen($k) >= 2)
+            ->unique(fn ($k) => mb_strtolower($k))
+            ->take(6)
+            ->values();
+
+        $openJobs = JobVacancy::with(['company', 'category'])
+            ->where('status', 'open')
+            ->latest()
+            ->get();
+
+        $scored = $openJobs->map(function (JobVacancy $vacancy) use ($keywords, $selectedJob) {
+            $haystack = mb_strtolower(implode(' ', [
+                $vacancy->title,
+                $vacancy->requirements,
+                $vacancy->description,
+                $vacancy->category?->name ?? '',
+            ]));
+
+            $score = 0;
+            $matchedKw = [];
+
+            foreach ($keywords as $kw) {
+                $needle = mb_strtolower($kw);
+                if (str_contains($haystack, $needle)) {
+                    $score += str_contains(mb_strtolower($vacancy->title), $needle) ? 3 : 1;
+                    $matchedKw[] = $kw;
+                }
+            }
+
+            if ($selectedJob && $vacancy->category_id === $selectedJob->category_id) {
+                $score += 2;
+            }
+
+            return [
+                'job' => $vacancy,
+                'score' => $score,
+                'matched_keyword' => $matchedKw[0] ?? null,
+            ];
+        });
+
+        $topMatches = $scored
+            ->filter(fn ($item) => $item['score'] > 0)
+            ->sortByDesc('score')
+            ->take(3)
+            ->values();
+
+        $bestJob = $topMatches->first()['job'] ?? null;
+        $bestSearch = $topMatches->first()['matched_keyword'] ?? ($keywords->first() ?? '');
+
+        return [
+            'keywords' => $keywords->all(),
+            'filters' => [
+                'search' => $bestSearch,
+                'category_id' => $bestJob?->category_id ?? $selectedJob?->category_id,
+            ],
+            'jobs' => $topMatches->pluck('job')->values()->all(),
+        ];
     }
 }
