@@ -34,7 +34,8 @@ class PublicJobController extends Controller
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%")
                     ->orWhere('requirements', 'like', "%{$search}%")
-                    ->orWhereHas('company', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
+                    ->orWhereHas('company', fn ($cq) => $cq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('category', fn ($catQ) => $catQ->where('name', 'like', "%{$search}%"));
             });
         }
 
@@ -50,7 +51,7 @@ class PublicJobController extends Controller
             $query->where('location', 'like', "%{$location}%");
         }
 
-        $perPage = min(24, max(6, (int) $request->query('per_page', 9)));
+        $perPage = min(24, max(3, (int) $request->query('per_page', 9)));
 
         return response()->json([
             'success' => true,
