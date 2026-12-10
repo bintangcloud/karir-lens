@@ -11,7 +11,7 @@ import { useJobs } from '@/context/JobContext'
 
 export default function JobsPage() {
   const { jobs, pagination, loading, isError, refetch, updateFilter, resetFilters } = useJobs()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   useEffect(() => {
     const qSearch = searchParams.get('search')
@@ -20,6 +20,13 @@ export default function JobsPage() {
     if (qCategory !== null) updateFilter('category', qCategory)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
+
+  const handleResetAll = () => {
+    resetFilters()
+    if (searchParams.toString()) {
+      setSearchParams({})
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[85rem] px-4 pt-28 pb-16 sm:px-6 lg:px-8">
@@ -60,7 +67,8 @@ export default function JobsPage() {
             description="Coba ubah kata kunci pencarian atau hapus sebagian filter."
             action={
               <button
-                onClick={resetFilters}
+                type="button"
+                onClick={handleResetAll}
                 className="rounded-lg bg-teal-800 px-5 py-2 text-xs font-medium text-white hover:bg-teal-800/80"
               >
                 Tampilkan Semua Lowongan
