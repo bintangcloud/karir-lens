@@ -246,7 +246,7 @@ PROMPT;
                 }
             }
 
-            if ($selectedJob && $vacancy->category_id === $selectedJob->category_id) {
+            if ($score > 0 && $selectedJob && $vacancy->category_id === $selectedJob->category_id) {
                 $score += 2;
             }
 
